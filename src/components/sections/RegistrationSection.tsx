@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CreditCard, MailCheck, Send } from "lucide-react";
+import { ArrowRight, CalendarClock, MailCheck, Send, ShieldCheck } from "lucide-react";
 import { event } from "@/data/event";
 import { registrationModel } from "@/data/registration-plan";
 import { delegateTypes } from "@/lib/registration";
@@ -20,14 +20,14 @@ const steps = [
     detail: "VIP, Executive Class, Business Class or Standard. Seats are limited in each.",
   },
   {
-    icon: CreditCard,
-    title: "Pay securely",
-    detail: "With Paystack. Your seat is confirmed the moment you pay.",
+    icon: ShieldCheck,
+    title: "Get vetted",
+    detail: "The summit team vets your registration. Your seat is confirmed once you are vetted.",
   },
   {
     icon: MailCheck,
     title: "Your seat and QR code by email",
-    detail: "Straight away: your class, seat number and entry QR code.",
+    detail: "Once vetted: your class, seat number and entry QR code.",
   },
 ];
 

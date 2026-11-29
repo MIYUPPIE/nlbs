@@ -77,5 +77,13 @@ describe("registration plan", () => {
     expect(arrival.noOnSite).toMatch(/vetted seat/);
     const page = readFileSync(join(APP, "register", "page.tsx"), "utf8");
     expect(page).not.toMatch(PAY);
+    // Homepage registration steps (convener, 29 Nov 2026: vetted there too).
+    const home = readFileSync(
+      join(__dirname, "..", "src", "components", "sections", "RegistrationSection.tsx"),
+      "utf8",
+    );
+    expect(home).not.toMatch(PAY);
+    expect(home).not.toMatch(/paystack/i);
+    expect(home).toMatch(/title: "Get vetted"/);
   });
 });

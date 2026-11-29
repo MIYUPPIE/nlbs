@@ -34,9 +34,9 @@ test.describe("homepage registration", () => {
     await expect(section.getByText("Delegate registration is open")).toBeVisible();
     await expect(section.locator('time[datetime="2026-12-06"]')).toHaveText("6 December 2026");
     await expect(section.getByTestId("registration-days-left")).toHaveText("14 days left");
-    await expect(
-      section.getByText("Straight away: your class, seat number and entry QR code."),
-    ).toBeVisible();
+    await expect(section.getByText("Once vetted: your class, seat number and entry QR code.")).toBeVisible();
+    await expect(section.getByText("Step 2: Get vetted")).toBeVisible();
+    await expect(section.getByText(/\bpa(y|id)\b|paystack/i)).toHaveCount(0);
 
     // The hero repeats the deadline under its buttons.
     const hero = page.getByTestId("hero-registration-deadline");
