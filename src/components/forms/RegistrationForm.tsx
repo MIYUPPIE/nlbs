@@ -512,7 +512,7 @@ export function RegistrationForm() {
       <div className="mt-8 flex flex-col gap-5 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
         <PrivacyNotice
           id="registration-note"
-          purpose="Fields marked * are required. Your details are used only to take payment for your seat and manage your participation in the summit."
+          purpose="Fields marked * are required. Your details are used only to vet your registration and manage your participation in the summit."
         />
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row-reverse">
           {view === "payment" && chosen ? (

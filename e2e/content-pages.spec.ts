@@ -258,7 +258,7 @@ test.describe("register page", () => {
     for (const c of ["Corporate C-Suite", "Investors, DFIs & Tech", "Media"]) {
       await expect(page.getByRole("heading", { name: c })).toBeVisible();
     }
-    await expect(page.getByText("When you pay", { exact: true })).toBeVisible();
+    await expect(page.getByText("When you are vetted", { exact: true })).toBeVisible();
     await expect(page.getByText(/no on-site registration/i)).toBeVisible();
     await expect(page.getByLabel(/WhatsApp Number/)).toBeVisible();
     await expect(page.getByLabel(/Who nominated you/)).toBeVisible();

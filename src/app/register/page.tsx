@@ -24,7 +24,7 @@ import { eventJsonLd } from "@/lib/site";
 export const metadata = registrationOpen
   ? pageMetadata({
       title: "Register",
-      description: `Register for Nigeria 2.0, the Nigerian Leadership Business Summit 2026: choose your delegate class and pay securely online. ${event.date.display.replace(",", "")}, ${event.venue.display}. Open until ${c.lastDay}.`,
+      description: `Register for Nigeria 2.0, the Nigerian Leadership Business Summit 2026: choose your delegate class and get vetted for your seat. ${event.date.display.replace(",", "")}, ${event.venue.display}. Open until ${c.lastDay}.`,
       path: "/register",
     })
   : pageMetadata({
@@ -65,7 +65,7 @@ function ClosedRegistration() {
               </h2>
               <p className="mt-3 max-w-lg text-muted">
                 Registration closed on <time dateTime={c.closedIso}>{c.closed}</time>. Only delegates with a
-                paid seat are admitted, and there is no on-site registration.
+                vetted seat are admitted, and there is no on-site registration.
               </p>
               <p className="mt-3 max-w-lg text-muted">
                 Questions about your registration or seat:{" "}
@@ -184,7 +184,7 @@ function OpenRegistration() {
                   ))}
                 </ul>
                 <p className="mt-8 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs leading-relaxed text-mist">
-                  {classPayment.basicFull} {classPayment.confirmed} {classPayment.secure}
+                  {classPayment.basicFull} {classPayment.confirmed}
                 </p>
               </div>
             </aside>

@@ -10,8 +10,8 @@ import type { IconName } from "@/components/ui/Icon";
  */
 
 export const registrationModel = {
-  heading: "Choose your class. Pay to confirm your seat.",
-  lead: "Delegate seats come in classes, each with a limited number of seats. A seat is confirmed only when it is paid, and your seat number and entry QR code arrive by email straight away.",
+  heading: "Choose your class. Get vetted to confirm your seat.",
+  lead: "Delegate seats come in classes, each with a limited number of seats. A seat is confirmed only when it is vetted, and your seat number and entry QR code arrive by email.",
 };
 
 /**
@@ -65,9 +65,8 @@ export const openClassKeys = ["vip", "executive", "business", "standard"] as con
 
 export const classPayment = {
   provider: "Paystack",
-  secure: "Payment is taken securely by Paystack. We never see or store your card or bank details.",
   confirmed:
-    "Your seat is confirmed the moment you pay: your class, seat number and entry QR code arrive by email.",
+    "Your seat is confirmed once you are vetted: your class, seat number and entry QR code arrive by email.",
   refunds: "Seats are not refundable, but you can transfer yours to a colleague before the summit.",
   basicFull: "Basic Entry Level (subsidised for youths) is full.",
 };
@@ -98,13 +97,13 @@ export const entryRoutes: EntryRoute[] = [
   {
     category: "Corporate C-Suite",
     how: "Register with the form on this page and choose your class. Tell us if a partner, chamber of commerce or bank nominated you.",
-    approval: "Confirmed when paid",
+    approval: "Confirmed when vetted",
     icon: "briefcase",
   },
   {
     category: "Investors, DFIs & Tech",
     how: "Register with the form on this page and choose your class.",
-    approval: "Confirmed when paid",
+    approval: "Confirmed when vetted",
     icon: "trending",
   },
   {
@@ -119,7 +118,7 @@ export const entryRoutes: EntryRoute[] = [
 /** What confirmed delegates receive, counted back from the summit day. */
 export const preEventTimeline: { when: string; what: string; channel: string }[] = [
   {
-    when: "When you pay",
+    when: "When you are vetted",
     what: "Your class, seat number and entry QR code",
     channel: "Email",
   },
@@ -138,8 +137,8 @@ export const arrival = {
     "Show your QR code on your phone, or give your name, at a check-in lane.",
     "Your badge prints in seconds and an usher directs you to the hall.",
   ],
-  bring: ["Your QR code (in your payment confirmation email)", "A valid photo ID"],
+  bring: ["Your QR code (in your confirmation email)", "A valid photo ID"],
   parking: "Use the Eko Hotel gate and show your confirmation message.",
   exhibitors: "Exhibitor and booth set-up staff use a separate lane with their own badges.",
-  noOnSite: "There is no on-site registration or payment. Only delegates with a paid seat are admitted.",
+  noOnSite: "There is no on-site registration. Only delegates with a vetted seat are admitted.",
 };
