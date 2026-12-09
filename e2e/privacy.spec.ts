@@ -73,6 +73,8 @@ test.describe("privacy (NDPA)", () => {
   });
 
   test("dietary needs ask for explicit consent before registration is sent", async ({ page }) => {
+    // Late registration window: full price, so the button reads the class list price.
+    await page.clock.setFixedTime(new Date("2027-02-20T11:00:00Z"));
     await stubPaystack(page);
     await page.goto("/register");
     await page.getByRole("radio", { name: "Business Class" }).check();

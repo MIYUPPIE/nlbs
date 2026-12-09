@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { event } from "@/data/event";
 
 /** Per-page metadata with canonical, Open Graph and Twitter kept in sync. */
 export function pageMetadata({
@@ -19,10 +20,14 @@ export function pageMetadata({
       type: "website",
       locale: "en_NG",
       siteName: "Nigeria 2.0",
-      title: `${title} | Nigeria 2.0 Summit 2026`,
+      title: `${title} | Nigeria 2.0 Summit ${event.year}`,
       description,
       url: path,
     },
-    twitter: { card: "summary_large_image", title: `${title} | Nigeria 2.0 Summit 2026`, description },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | Nigeria 2.0 Summit ${event.year}`,
+      description,
+    },
   };
 }

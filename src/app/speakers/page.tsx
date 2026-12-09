@@ -1,3 +1,4 @@
+import { event } from "@/data/event";
 import { PageHero } from "@/components/layout/PageHero";
 import { CTASection } from "@/components/sections/CTASection";
 import { SpeakerDialogs } from "@/components/speakers/SpeakerDialogs";
@@ -9,8 +10,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "Speakers",
-  description:
-    "Chief Host Governor Babajide Sanwo-Olu, keynotes from Taiwo Oyedele and Dr. Samson Ajayi, and the speakers and guests of honour at the Nigeria 2.0 Leadership Business Summit 2026.",
+  description: `Chief Host Governor Babajide Sanwo-Olu, keynotes from Taiwo Oyedele and Dr. Samson Ajayi, and the speakers and guests of honour at Nigeria 2.0, the ${event.name}.`,
   path: "/speakers",
 });
 

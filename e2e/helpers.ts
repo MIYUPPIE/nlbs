@@ -20,6 +20,7 @@ export const ROUTES = [
   "/talent",
   "/technology",
   "/startup-pitch",
+  "/blog",
   "/exhibition",
   "/partners",
   "/register",

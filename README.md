@@ -1,6 +1,17 @@
-# Nigeria 2.0: Nigerian Leadership Business Summit 2026
+# Nigeria 2.0: Nigeria Leadership Business Summit 2027
 
-Official website for **Nigeria 2.0**, Thursday 10 December 2026 (moved from Monday 23 November), Eko Convention Centre, Lagos, 9:00 AM to 5:00 PM WAT. Convened by HBC Business Help.
+Official website for **NLBS 2027 (Nigeria 2.0)**, Monday 15 March 2027 (moved from Thursday 10 December 2026, convener 9 Dec 2026), Eko Convention Centre, Lagos, 9:00 AM to 6:30 PM WAT, doors 8:00 AM. Convened by HBC Business Help.
+
+## NLBS 2027 changes (9 Dec 2026)
+
+| Change                                                                                            | Where                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New logo (rising bars, "Business Summit 2027", tagline)                                           | `scripts/brand/nlbs-logo-source.jpg` -> `python3 scripts/brand/build-logo.py` -> `public/brand/`; `src/lib/logo.ts`; `tests/brand.test.ts`                                                                    |
+| Date, hours, edition, name                                                                        | `src/data/event.ts` (`year`, `date`, `reschedule`); everything else derives from it                                                                                                                           |
+| Registration open to the end of 10 March 2027                                                     | `src/lib/registration-window.ts` = central-backend `nlbs_registration.closes`                                                                                                                                 |
+| Early bird 20% (15 Dec to 14 Jan), mid 10% (15 Jan to 14 Feb), late full price (15 Feb to 10 Mar) | `src/data/registration-plan.ts` `pricingWindows` = central-backend `nlbs_registration.pricing`; `tests/registration-pricing.test.ts`. The day someone registers sets their price (backend `Tiers::priceFor`). |
+| Startup Pitch Arena page and application (Top 50 exhibit, Top 10 pitch, deadline 28 Feb 2027)     | `/startup-pitch`; content `src/data/pitch-arena.ts`, form `src/lib/pitch-form.ts` + `PitchApplicationForm.tsx`, backend form `pitch` (NLBS > Pitch Arena in the dashboard); `tests/pitch-arena.test.ts`       |
+| NLBS Blog with share links and the follow panel                                                   | `/blog`, `/blog/<slug>`; posts in `src/data/blog.ts`; social profiles in `src/data/event.ts` `contact.socials` (empty until the convener sends profile URLs)                                                  |
 
 Next.js 16 (App Router) · TypeScript (strict) · Tailwind CSS 4 · Aceternity UI patterns · Motion · Lucide · Zod.
 

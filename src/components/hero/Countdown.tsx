@@ -38,7 +38,7 @@ export function Countdown({ className }: { className?: string }) {
     return (
       <div className={cn("rounded-2xl border border-white/10 bg-white/[0.04] p-6", className)}>
         <p className="text-sm font-semibold tracking-[0.2em] text-gold uppercase">
-          {value.status === "live" ? "Happening today" : "The 2026 summit has taken place"}
+          {value.status === "live" ? "Happening today" : `The ${event.year} summit has taken place`}
         </p>
         <p className="mt-2 text-white/80">
           {event.date.display} · {event.venue.display}

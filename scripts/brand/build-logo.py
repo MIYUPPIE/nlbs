@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """NLBS logo assets for the site, from the convener's logo file.
 
-Source: scripts/brand/nlbs-logo-source.jpg (copy of NLBS/logo.jpg, 1120x912, the logo on a flat navy background), the
-convener's official Nigeria Leadership Business Summit 2026 logo (9 Oct 2026).
+Source: scripts/brand/nlbs-logo-source.jpg (copy of "new nlbs logo.jpeg", 720x448, the logo on a flat navy
+background), the convener's official Nigeria Leadership Business Summit 2027 logo (received 9 Dec 2026): rising
+bars, "NIGERIA LEADERSHIP", "BUSINESS SUMMIT 2027" and the tagline "Invest in People, Invest in Possibilities".
+It replaced the 2026 logo (NLBS/logo.jpg, 9 Oct 2026; in git history).
 Not to be confused with logo.jpeg, the watermarked Design.com preview, which
 is never used (tests/brand.test.ts).
 
@@ -21,17 +23,17 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-SRC = Path(__file__).resolve().parent / "nlbs-logo-source.jpg"  # copy of NLBS/logo.jpg
+SRC = Path(__file__).resolve().parent / "nlbs-logo-source.jpg"  # copy of "new nlbs logo.jpeg" (2027)
 OUT = ROOT / "public" / "brand"
 
-BG = (1, 16, 38)  # measured background navy of logo.jpg
+BG = (7, 27, 54)  # measured background navy of the 2027 logo (corners 7,27,54 to 8,28,55)
 LOW, HIGH = 14, 70  # colour distance from BG: <= LOW is background, >= HIGH fully opaque
 # Content boxes in source pixels (left, top, right, bottom), measured from the file.
-LOGO_BOX = (66, 148, 1069, 727)
-ICON_BOX = (376, 148, 761, 537)
+LOGO_BOX = (12, 21, 716, 448)  # content 22..705 x 31..442
+ICON_BOX = (227, 23, 506, 301)  # bars 235..497 x 31..292
 NAVY_TILE = (7, 26, 51)  # site navy-950 #071A33
 # Source rows of the white "NIGERIA LEADERSHIP" line, recoloured for light backgrounds.
-WHITE_LINE_ROWS = (575, 672)
+WHITE_LINE_ROWS = (304, 358)  # lettering rows 308..354
 
 
 def to_alpha(img: Image.Image) -> Image.Image:
@@ -84,7 +86,7 @@ def save(img: Image.Image, stem: str) -> None:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     src = Image.open(SRC)
-    if src.size != (1120, 912):
+    if src.size != (720, 448):
         raise SystemExit(f"{SRC.name} is {src.size}; re-measure LOGO_BOX and ICON_BOX")
 
     cut = to_alpha(src.crop(LOGO_BOX))

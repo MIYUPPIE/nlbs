@@ -1,6 +1,7 @@
 /**
- * The official NLBS logo (convener's file, 9 Oct 2026): rising bars over
- * "Nigeria Leadership Business Summit 2026". Assets in public/brand/ are
+ * The official NLBS logo (convener's file, received 9 Dec 2026): rising bars
+ * over "Nigeria Leadership Business Summit 2027" and the tagline "Invest in
+ * People, Invest in Possibilities". It replaced the 2026 logo. Assets in public/brand/ are
  * generated from it by scripts/brand/build-logo.py; tests/brand.test.ts
  * checks they exist and that the watermarked preview the convener once
  * sent (a different file) is never used.
@@ -15,6 +16,6 @@ export const LOGO = {
   /** Full logo, transparent, navy lettering: light backgrounds. */
   fullLight: "/brand/nlbs-logo-light.webp",
   /** Pixel size of the full logo files (for width/height attributes). */
-  fullSize: { width: 1083, height: 659 },
-  alt: "Nigeria Leadership Business Summit 2026",
+  fullSize: { width: 760, height: 483 },
+  alt: "Nigeria Leadership Business Summit 2027: Invest in People, Invest in Possibilities",
 } as const;

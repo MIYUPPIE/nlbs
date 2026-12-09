@@ -9,7 +9,7 @@ test.describe("mobile navigation", () => {
     await toggle.click();
     const drawer = page.getByRole("dialog", { name: "Site menu" });
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("link", { name: "Startup Pitch Arena" })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Pitch Arena", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(toggle).toBeFocused();
@@ -89,47 +89,47 @@ test.describe("programme tabs", () => {
 });
 
 test.describe("countdown", () => {
-  test("counts down to 10 Dec 2026 09:00 WAT from a frozen clock", async ({ page }) => {
-    // 21 Nov 2026 12:00 WAT → 10 Dec 09:00 WAT is 18 days, 21 hours.
-    await page.clock.setFixedTime(new Date("2026-11-21T11:00:00Z"));
+  test("counts down to 15 Mar 2027 09:00 WAT from a frozen clock", async ({ page }) => {
+    // 9 Dec 2026 12:00 WAT → 15 Mar 2027 09:00 WAT is 95 days, 21 hours.
+    await page.clock.setFixedTime(new Date("2026-12-09T11:00:00Z"));
     await page.goto("/");
     const timer = page.getByRole("timer");
-    await expect(timer).toHaveAttribute("aria-label", "18 days, 21 hours, 0 minutes until the summit");
+    await expect(timer).toHaveAttribute("aria-label", "95 days, 21 hours, 0 minutes until the summit");
   });
 
-  test("is still counting on the old date, 23 Nov", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-11-23T09:00:00Z"));
+  test("is still counting on the old date, 10 Dec 2026", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-10T08:00:00Z"));
     await page.goto("/");
-    await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /^16 days, 23 hours/);
+    await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /^95 days, 0 hours/);
     await expect(page.getByText("Happening today")).toHaveCount(0);
   });
 
-  test("shows the event-day state on the day, until the 5:00 PM close", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-12-10T15:59:00Z"));
+  test("shows the event-day state on the day, until the 6:30 PM close", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-03-15T17:29:00Z"));
     await page.goto("/");
     await expect(page.getByText("Happening today")).toBeVisible();
   });
 
-  test("shows the summit as over after 5:00 PM WAT", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-12-10T16:00:00Z"));
+  test("shows the summit as over after 6:30 PM WAT", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-03-15T17:30:00Z"));
     await page.goto("/");
-    await expect(page.getByText("The 2026 summit has taken place")).toBeVisible();
+    await expect(page.getByText("The 2027 summit has taken place")).toBeVisible();
   });
 });
 
 test.describe("new date announcement", () => {
-  test("homepage hero announces 10 December, the old date, and that invitations stay valid", async ({
+  test("homepage hero announces 15 March 2027, the old date, and that invitations stay valid", async ({
     page,
   }) => {
     await page.goto("/");
     const hero = page.locator("#hero-title").locator("xpath=ancestor::section");
     const notice = hero.getByTestId("new-date-notice");
     await expect(notice).toBeVisible();
-    await expect(notice.getByRole("heading")).toHaveText("New date: Thursday, 10 December 2026");
-    await expect(notice).toContainText("Moved from Monday, 23 November 2026.");
-    await expect(notice).toContainText("Same vision. Bigger stage. Better experience.");
+    await expect(notice.getByRole("heading")).toHaveText("New date: Monday, 15 March 2027");
+    await expect(notice).toContainText("Moved from Thursday, 10 December 2026.");
+    await expect(notice).toContainText("Now NLBS 2027. Same venue, more time to prepare.");
     await expect(notice).toContainText("Your Talent Fund selection or paid seat remains valid.");
-    await expect(hero.getByText("Thursday, 10 December 2026 · 9:00 AM to 5:00 PM WAT")).toBeVisible();
+    await expect(hero.getByText("Monday, 15 March 2027 · 9:00 AM to 6:30 PM WAT")).toBeVisible();
   });
 
   test("every inner page with the date strip carries the badge and the note", async ({ page }) => {
@@ -138,7 +138,7 @@ test.describe("new date announcement", () => {
       const strip = page.locator("#page-title").locator("xpath=ancestor::section");
       await expect(strip.getByTestId("new-date-badge")).toBeVisible();
       await expect(strip.getByTestId("new-date-notice")).toContainText(
-        "Moved from Monday, 23 November 2026.",
+        "Moved from Thursday, 10 December 2026.",
       );
     }
   });
@@ -164,13 +164,23 @@ test.describe("new date announcement", () => {
     }
   });
 
-  test("no page still states 23 November as the summit date", async ({ page }) => {
-    for (const path of ["/", "/about", "/programme", "/register", "/faq", "/contact"]) {
+  test("no page still states 23 November or 10 December as the summit date", async ({ page }) => {
+    for (const path of [
+      "/",
+      "/about",
+      "/programme",
+      "/register",
+      "/faq",
+      "/contact",
+      "/startup-pitch",
+      "/blog",
+    ]) {
       await page.goto(path);
       const text = (await page.locator("body").innerText())
-        .replace(/Moved from Monday, 23 November 2026\./g, "")
-        .replace(/moved from Monday, 23rd November 2026\./gi, "");
-      expect(text, path).not.toMatch(/23(rd)? Nov/);
+        .replace(/Moved from Thursday, 10 December 2026\./g, "")
+        .replace(/moved from Thursday, 10th December 2026\./gi, "")
+        .replace(/It was set for Thursday, 10 December 2026/g, "");
+      expect(text, path).not.toMatch(/23(rd)? Nov|10(th)? Dec/);
     }
   });
 });
@@ -242,7 +252,7 @@ test.describe("motion and resilience", () => {
   test("targets are labelled as targets", async ({ page }) => {
     await page.goto("/");
     const snapshot = page.locator("section", {
-      has: page.getByRole("heading", { name: "The 2026 Summit at a glance" }),
+      has: page.getByRole("heading", { name: "The 2027 Summit at a glance" }),
     });
     await expect(snapshot.getByText("Target", { exact: true })).toHaveCount(3);
     await expect(snapshot.getByText("Expected", { exact: true })).toHaveCount(1);
@@ -252,7 +262,7 @@ test.describe("motion and resilience", () => {
 test.describe("seo", () => {
   test("home has title, description, canonical, OG and Event JSON-LD", async ({ page }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle("Nigeria 2.0 | Nigerian Leadership Business Summit 2026");
+    await expect(page).toHaveTitle("Nigeria 2.0 | Nigeria Leadership Business Summit 2027");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
       /unlock capital, talent and technology/,
@@ -261,9 +271,9 @@ test.describe("seo", () => {
     await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
     const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
     expect(ld["@type"]).toBe("Event");
-    expect(ld.startDate).toBe("2026-12-10T09:00:00+01:00");
+    expect(ld.startDate).toBe("2027-03-15T09:00:00+01:00");
     expect(ld.eventStatus).toBe("https://schema.org/EventRescheduled");
-    expect(ld.previousStartDate).toBe("2026-11-23T09:00:00+01:00");
+    expect(ld.previousStartDate).toBe("2026-12-10T09:00:00+01:00");
   });
 
   test("sitemap and robots are served", async ({ request }) => {

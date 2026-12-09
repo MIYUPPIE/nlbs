@@ -1,6 +1,6 @@
 /**
- * The site uses the convener's official NLBS logo (scripts/brand/
- * nlbs-logo-source.jpg, a copy of NLBS/logo.jpg). Guards: every asset in
+ * The site uses the convener's official NLBS 2027 logo (scripts/brand/
+ * nlbs-logo-source.jpg, a copy of "new nlbs logo.jpeg", received 9 Dec 2026). Guards: every asset in
  * src/lib/logo.ts exists at its recorded size with a real transparent
  * background, the header/footer and icons use it, and the watermarked
  * Design.com preview (NLBS/logo.jpeg) is never published or referenced.
@@ -35,6 +35,13 @@ async function alphaProfile(url: string) {
 }
 
 describe("NLBS logo", () => {
+  it("the source is the 2027 logo, not the 2026 one", async () => {
+    const src = await sharp(join(ROOT, "scripts/brand/nlbs-logo-source.jpg")).metadata();
+    expect([src.width, src.height]).toEqual([720, 448]);
+    expect(LOGO.alt).toContain("2027");
+    expect(read("scripts/brand/build-logo.py")).toContain("(720, 448)");
+  });
+
   it("every logo asset exists and the source is the convener's file", () => {
     for (const url of [LOGO.icon, LOGO.tile, LOGO.full, LOGO.fullLight])
       expect(existsSync(pub(url)), url).toBe(true);
@@ -55,10 +62,10 @@ describe("NLBS logo", () => {
   });
 
   it("the light variant has navy lettering where the dark one has white", async () => {
-    // Middle of the "NIGERIA LEADERSHIP" line in the 1083x659 files.
+    // Middle of the "NIGERIA LEADERSHIP" line in the 760x483 files (source rows 308..354).
     const sample = async (url: string) => {
       const { data, info } = await sharp(pub(url))
-        .extract({ left: 0, top: 455, width: 1083, height: 70 })
+        .extract({ left: 0, top: 320, width: 760, height: 36 })
         .raw()
         .toBuffer({ resolveWithObject: true });
       let light = 0;

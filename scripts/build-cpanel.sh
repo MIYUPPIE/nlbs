@@ -27,7 +27,7 @@ grep -rqF "$API" out/_next/static || fail "build does not contain the backend UR
 grep -rqF "$KEY" out/_next/static || fail "build does not contain the site's public key"
 ! grep -rqE "localhost:3299|pk_e2e_nlbs" out || fail "test settings found in the build"
 ! grep -rqE "sk_[A-Za-z0-9]{20,}" out || fail "a secret key is in the build"
-# Registration closes at 00:00 on 7 Dec 2026, Lagos (closesAt in src/lib/registration-window.ts).
+# Registration closes at 00:00 on 11 Mar 2027 (end of 10 Mar), Lagos (closesAt in src/lib/registration-window.ts).
 # The shipped /register must match the deadline: the form before it, the closed notice after it.
 CLOSES_AT="$(sed -n 's/^ *closesAt: "\([^"]*\)".*/\1/p' src/lib/registration-window.ts)"
 [ -n "$CLOSES_AT" ] || fail "could not read closesAt from src/lib/registration-window.ts"

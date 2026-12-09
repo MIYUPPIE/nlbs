@@ -1,12 +1,16 @@
+import { event } from "@/data/event";
 import { shortlistPath } from "@/data/navigation";
 
 /**
  * Summit registration (/register, the delegate invitation request).
  *
- * History: closed on 20 November 2026, three days before the original summit
- * date (event.reschedule). The summit moved to Thursday 10 December 2026, so
- * registration reopened under the same rule: it closes three days before the
- * summit, at 00:00 on 7 December 2026, Lagos time.
+ * History: closed on 20 November 2026 (three days before the original date), reopened
+ * for the December date (event.reschedule) and closed at the end of 7 December. On 9 December
+ * 2026 the convener moved the summit to Monday 15 March 2027 (NLBS 2027) and
+ * set the registration calendar: early bird from 15 December, mid from
+ * 15 January, late from 15 February to 10 March 2027 (pricingWindows in
+ * src/data/registration-plan.ts). Registration is open now and closes at
+ * 00:00 on 11 March 2027, Lagos time (the end of 10 March).
  *
  * One switch for the whole site. The central backend refuses the
  * `registration` form from the same instant (central-backend
@@ -24,14 +28,14 @@ import { shortlistPath } from "@/data/navigation";
  * build-cpanel.sh unsets it).
  */
 export const registrationClosure = {
-  /** 00:00 on 7 December 2026 in Lagos (WAT, UTC+1). Mirrors central-backend `nlbs_registration.closes`. */
-  closesAt: "2026-12-07T00:00:00+01:00",
-  lastDayIso: "2026-12-06",
-  lastDay: "6 December 2026",
-  closedIso: "2026-12-07",
-  closed: "7 December 2026",
+  /** 00:00 on 11 March 2027 in Lagos (WAT, UTC+1): open to the end of 10 March (11:59pm). Mirrors central-backend `nlbs_registration.closes`. */
+  closesAt: "2027-03-11T00:00:00+01:00",
+  lastDayIso: "2027-03-10",
+  lastDay: "10 March 2027",
+  closedIso: "2027-03-11",
+  closed: "11 March 2027",
   title: "Registration is closed",
-  body: "Registration for Nigeria 2.0, the Nigerian Leadership Business Summit 2026, closed on 7 December 2026. Thank you to everyone who registered.",
+  body: `Registration for Nigeria 2.0, the ${event.name}, closed on 11 March 2027. Thank you to everyone who registered.`,
 } as const;
 
 export const closesAtMs = Date.parse(registrationClosure.closesAt);
@@ -63,8 +67,8 @@ export function summitCta(open: boolean = registrationOpen): Cta {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Whole Lagos days left to register, counting today: 14 two weeks out, 1 on
- * 6 Dec (the last day), 0 from 00:00 on 7 Dec.
+ * Whole Lagos days left to register, counting today: 1 on 10 March 2027
+ * (the last day), 0 from 00:00 on 11 March.
  */
 export function registrationDaysLeft(now: number): number {
   if (now >= closesAtMs) return 0;

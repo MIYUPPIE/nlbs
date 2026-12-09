@@ -32,9 +32,7 @@ export function StartupPitchSection({ cta = true }: { cta?: boolean }) {
             />
             {cta && (
               <div className="mt-10 flex flex-col gap-3 sm:flex-row" data-reveal>
-                <GoldButton href="/contact?topic=pitch">
-                  {registrationOpen ? "Register startup interest" : "Ask about the Pitch Arena"}
-                </GoldButton>
+                <GoldButton href="/startup-pitch#apply">Apply for the Pitch Arena</GoldButton>
                 <GoldButton
                   href={registrationOpen ? "/register?type=Investor" : "/contact?topic=investment"}
                   variant="outline-light"
@@ -74,8 +72,7 @@ export function StartupPitchSection({ cta = true }: { cta?: boolean }) {
                 <div>
                   <p className="text-sm font-semibold text-white">Important dates</p>
                   <p className="mt-1 text-sm text-mist">
-                    {pitchArena.datesStatus}. Selection criteria, deadlines and the application form will be
-                    published here.
+                    {pitchArena.datesStatus}. Top 50 announced 5 March, Top 10 on 10 March 2027.
                   </p>
                 </div>
               </div>

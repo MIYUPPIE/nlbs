@@ -22,14 +22,16 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: siteTitle,
-    template: "%s | Nigeria 2.0 Summit 2026",
+    template: `%s | Nigeria 2.0 Summit ${event.year}`,
   },
   description: event.description,
   applicationName: "Nigeria 2.0",
   keywords: [
     "Nigeria 2.0",
+    "Nigeria Leadership Business Summit",
     "Nigerian Leadership Business Summit",
-    "NLBS 2026",
+    `NLBS ${event.year}`,
+    "NLBS Startup Pitch Arena",
     "Lagos business summit",
     "Nigeria investment",
     "Nigeria talent",

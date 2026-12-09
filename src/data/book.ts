@@ -9,7 +9,7 @@ export const summitBook = {
   author: "Dr. Wale Busari",
   price: 10_000,
   priceDisplay: "₦10,000",
-  shipDate: "10 December 2026",
+  shipDate: "15 March 2027",
   cover: { src: "/book/advising-the-founder.webp", width: 705, height: 1125 },
   /** The book's own tagline (book/index.html hero). */
   pitch: "The CEO's Playbook for guiding visionaries through chaos, conflict and scale without meltdown.",

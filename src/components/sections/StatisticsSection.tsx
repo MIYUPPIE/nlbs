@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { stats } from "@/data/event";
+import { event, stats } from "@/data/event";
 import { photo } from "@/data/photos";
 import { Container } from "@/components/ui/Container";
 import { StatCard } from "@/components/ui/StatCard";
@@ -26,10 +26,10 @@ export function StatisticsSection() {
       <Container size="wide" className="relative">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <h2 id="snapshot-title" className="text-xs font-semibold tracking-[0.24em] text-gold uppercase">
-            The 2026 Summit at a glance
+            The {event.year} Summit at a glance
           </h2>
           <p className="max-w-md text-sm text-mist">
-            Figures are expectations and targets for the 2026 edition, not results.
+            Figures are expectations and targets for the {event.year} edition, not results.
           </p>
         </div>
         <div className="mt-10 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">

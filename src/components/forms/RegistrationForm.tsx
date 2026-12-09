@@ -12,7 +12,7 @@ import {
   Lock,
 } from "lucide-react";
 import { event } from "@/data/event";
-import { classPayment, delegateClasses } from "@/data/registration-plan";
+import { classPayment, classPriceAt, delegateClasses } from "@/data/registration-plan";
 import { fetchClassAvailability, type ClassAvailability } from "@/lib/central";
 import type { Checkout } from "@/lib/forms";
 import { delegateTypes, registrationSchema, sectors } from "@/lib/registration";
@@ -94,6 +94,10 @@ export function RegistrationForm() {
   }, []);
   const isFull = (key: string) => availability?.get(key)?.open === false;
   const chosen = delegateClasses.find((c) => c.key === form.values.tier);
+  // The price follows the date you register (early bird, mid, late: pricingWindows). Read once on
+  // the visitor's clock; prices only render after a class is picked, so never in the static HTML.
+  const [now] = useState(() => Date.now());
+  const price = chosen ? classPriceAt(chosen, now) : null;
   // /register?class=vip preselects a class.
   useQueryPrefill("class", pickClass, (v) => form.setField("tier", v));
   // /register?type=Investor preselects the delegate type.
@@ -163,7 +167,7 @@ export function RegistrationForm() {
           <p className="mx-auto mt-4 max-w-md text-muted">
             Your registration is saved (reference{" "}
             <span className="font-mono font-semibold text-navy-950">{form.reference}</span>). Pay{" "}
-            {chosen?.priceDisplay} for your {chosen?.label} seat with {classPayment.provider}.
+            {price?.priceDisplay} for your {chosen?.label} seat with {classPayment.provider}.
           </p>
           <a href={pay.checkout.url} className={buttonClasses("gold", "lg", "mt-8")}>
             <CreditCard aria-hidden="true" className="size-4" />
@@ -182,7 +186,7 @@ export function RegistrationForm() {
         </h2>
         <p className="mx-auto mt-4 max-w-md text-muted">
           Thank you, {form.values.fullName.split(" ")[0]}. Your {chosen?.label} seat is confirmed when you pay{" "}
-          {chosen?.priceDisplay}.
+          {price?.priceDisplay}.
         </p>
         {pay?.error && (
           <p className="mx-auto mt-4 flex max-w-md items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-left text-sm text-red-800">
@@ -198,7 +202,7 @@ export function RegistrationForm() {
           <div className="flex justify-between gap-4">
             <dt className="text-muted">Class</dt>
             <dd className="text-right text-navy-950">
-              {chosen?.label} · {chosen?.priceDisplay}
+              {chosen?.label} · {price?.priceDisplay}
             </dd>
           </div>
           <div className="flex justify-between gap-4">
@@ -209,7 +213,7 @@ export function RegistrationForm() {
         {pay?.payUrl && (
           <a href={pay.payUrl} className={buttonClasses("gold", "lg", "mt-8")}>
             <CreditCard aria-hidden="true" className="size-4" />
-            Pay {chosen?.priceDisplay} now
+            Pay {price?.priceDisplay} now
           </a>
         )}
         <BookOffer campaign="registration_received" />
@@ -504,7 +508,15 @@ export function RegistrationForm() {
                 </Link>
               </p>
             </div>
-            <p className="font-display text-3xl text-gold">{chosen.priceDisplay}</p>
+            <div className="text-right">
+              <p className="font-display text-3xl text-gold">{price?.priceDisplay}</p>
+              {price?.fullPriceDisplay && (
+                <p className="mt-1 text-xs text-mist" data-testid="price-discount">
+                  {price.window.label}: {price.window.discountPercent}% off{" "}
+                  <s className="decoration-gold/70">{price.fullPriceDisplay}</s>
+                </p>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -534,7 +546,7 @@ export function RegistrationForm() {
                 ) : (
                   <>
                     <CreditCard aria-hidden="true" className="size-4" />
-                    Continue to payment · {chosen.priceDisplay}
+                    Continue to payment · {price?.priceDisplay}
                   </>
                 )}
               </button>

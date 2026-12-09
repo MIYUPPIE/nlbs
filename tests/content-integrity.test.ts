@@ -23,36 +23,38 @@ const sourceText = walk(SRC)
 
 describe("verified event facts", () => {
   it("match the brief exactly", () => {
-    expect(event.fullName).toBe("Nigeria 2.0 Nigerian Leadership Business Summit 2026");
+    expect(event.fullName).toBe("Nigeria 2.0 Nigeria Leadership Business Summit 2027");
+    expect(event.year).toBe(2027);
     expect(event.theme).toBe("Nigeria 2.0: Unlocking Capital, Talent & Technology for a Resilient Economy");
-    expect(event.tagline).toBe("Invest in People. Invest in Possibilities.");
-    expect(event.date.display).toBe("Thursday, 10 December 2026");
+    // As printed on the 2027 logo.
+    expect(event.tagline).toBe("Invest in People, Invest in Possibilities");
+    expect(event.date.display).toBe("Monday, 15 March 2027");
     expect(event.venue.display).toBe("Eko Convention Centre, Lagos");
     expect(event.convener).toBe("HBC Business Help");
     expect(event.previousEdition).toEqual({ year: 2025, theme: "Leadership Beyond the Norm" });
   });
 
-  it("10 December 2026 is a Thursday, and display, short and ISO agree", () => {
-    expect(event.date.iso).toBe("2026-12-10");
-    expect(new Date(`${event.date.iso}T12:00:00Z`).getUTCDay()).toBe(4);
-    expect(event.date.short).toBe("10 Dec 2026");
+  it("15 March 2027 is a Monday, and display, short and ISO agree (convener, 9 Dec 2026)", () => {
+    expect(event.date.iso).toBe("2027-03-15");
+    expect(new Date(`${event.date.iso}T12:00:00Z`).getUTCDay()).toBe(1);
+    expect(event.date.short).toBe("15 Mar 2027");
   });
 
-  it("runs 9:00 AM to 5:00 PM WAT, as the new-date flyer says", () => {
-    expect([event.date.startTime, event.date.endTime]).toEqual(["09:00", "17:00"]);
+  it("runs 9:00 AM to 6:30 PM WAT, doors 8:00 AM, as the Pitch Arena brief says", () => {
+    expect([event.date.startTime, event.date.endTime]).toEqual(["09:00", "18:30"]);
+    expect(event.date.doorsDisplay).toBe("Doors open 8:00 AM");
     expect(event.date.hoursDisplay).toBe(
       `${event.date.startDisplay.replace(" WAT", "")} to ${event.date.endDisplay}`,
     );
   });
 
-  it("records the move from Monday 23 November, and the old date is earlier", () => {
+  it("records the move from Thursday 10 December 2026, and the old date is earlier", () => {
     const r = event.reschedule;
-    expect(r.previousIso).toBe("2026-11-23");
-    expect(new Date(`${r.previousIso}T12:00:00Z`).getUTCDay()).toBe(1);
-    expect(r.previousDisplay).toBe("Monday, 23 November 2026");
-    expect(r.previousShort).toBe("23 Nov 2026");
+    expect(r.previousIso).toBe("2026-12-10");
+    expect(new Date(`${r.previousIso}T12:00:00Z`).getUTCDay()).toBe(4);
+    expect(r.previousDisplay).toBe("Thursday, 10 December 2026");
+    expect(r.previousShort).toBe("10 Dec 2026");
     expect(r.previousIso < event.date.iso).toBe(true);
-    expect(r.tagline).toBe("Same vision. Bigger stage. Better experience.");
     expect(r.validity).toMatch(/remains valid/);
   });
 });
@@ -60,16 +62,21 @@ describe("verified event facts", () => {
 describe("the old date never leaks back", () => {
   // Only event.ts may name the previous date (in `reschedule`); everything else derives from it.
   const eventFile = join(SRC, "data", "event.ts");
-  const stale = /23(rd)?\s*Nov|November\s*23|2026-11-23|\bMonday\b|\bMon\b/;
-  it("no source file outside event.ts mentions 23 November or Monday", () => {
+  // The two earlier dates: 23 November 2026 and Thursday 10 December 2026.
+  const stale =
+    /23(rd)?\s*Nov|November\s*23|2026-11-23|10(th)?\s*Dec|December\s*10|2026-12-10|\bThursday\b|\bThu\b/;
+  it("no source file outside event.ts mentions 23 November, 10 December or Thursday", () => {
     const hits = walk(SRC).filter((p) => p !== eventFile && stale.test(readFileSync(p, "utf8")));
     expect(hits).toEqual([]);
   });
 
   it("FAQ Q4 gives the new date and hours, and Q13 no longer pins the summit to November", () => {
     const o = JSON.parse(readFileSync(join(__dirname, "..", "content", "faq-overrides.json"), "utf8"));
-    expect(o["4"]).toMatch(/^Thursday, 10th December 2026, Eko Convention Centre/);
-    expect(o["4"]).toMatch(/9AM - 5PM/);
+    expect(o["4"]).toMatch(/^Monday, 15th March 2027, Eko Convention Centre/);
+    expect(o["4"]).toMatch(/9:00AM - 6:30PM, doors open 8:00AM/);
+    expect(o["3"].question).toMatch(/2027/);
+    expect(o["15"].question).toMatch(/2027/);
+    expect(o["81"]).toMatch(/6:30PM/);
     expect(o["13"]).not.toMatch(/November/);
   });
 });
@@ -201,6 +208,8 @@ describe("no fabricated content", () => {
       join(SRC, "lib", "talent-form.ts"),
       join(SRC, "data", "book.ts"),
       join(SRC, "data", "registration-plan.ts"),
+      // Pitch Arena Exhibition Fee and the brief's "₦5,000,000" line (convener, 9 Dec 2026).
+      join(SRC, "data", "pitch-arena.ts"),
     ]);
     const priced = walk(SRC).filter(
       (p) => !allowNaira.has(p) && /[₦N]\s?\d{1,3}(,\d{3})+/.test(readFileSync(p, "utf8")),
@@ -227,8 +236,8 @@ describe("structured data", () => {
     const ld = eventJsonLd();
     expect(ld["@type"]).toBe("Event");
     expect(ld.name).toBe(event.fullName);
-    expect(ld.startDate).toBe("2026-12-10T09:00:00+01:00");
-    expect(ld.endDate).toBe("2026-12-10T17:00:00+01:00");
+    expect(ld.startDate).toBe("2027-03-15T09:00:00+01:00");
+    expect(ld.endDate).toBe("2027-03-15T18:30:00+01:00");
     expect(ld.location.name).toBe("Eko Convention Centre");
     expect(ld.location.address.addressLocality).toBe("Lagos");
     expect(ld.location.address.addressCountry).toBe("NG");
@@ -236,6 +245,6 @@ describe("structured data", () => {
   it("is marked rescheduled, with the old start as previousStartDate", () => {
     const ld = eventJsonLd();
     expect(ld.eventStatus).toBe("https://schema.org/EventRescheduled");
-    expect(ld.previousStartDate).toBe("2026-11-23T09:00:00+01:00");
+    expect(ld.previousStartDate).toBe("2026-12-10T09:00:00+01:00");
   });
 });

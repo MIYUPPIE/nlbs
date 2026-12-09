@@ -16,7 +16,8 @@ export const registrationModel = {
 
 /**
  * Delegate classes (convener, 26 Nov 2026, "Nigeria 2.0 Delegate Tier
- * Distribution"). Price in naira; capacity = seats in the class. `open`: sold
+ * Distribution"; kept for 2027, convener 9 Dec 2026). Price in naira, the
+ * full price before any registration discount (`pricingWindows` below); capacity = seats in the class. `open`: sold
  * on this site. Basic Entry Level is subsidised for youths and full. VVIP
  * guests are invited by the convener and are not sold here. The central
  * backend charges the same prices and stops selling a class when it is full
@@ -62,6 +63,96 @@ export const delegateClasses: DelegateClass[] = [
 ];
 
 export const openClassKeys = ["vip", "executive", "business", "standard"] as const;
+
+/**
+ * Registration pricing windows (convener, 9 Dec 2026): the class prices stay,
+ * with 20% off for early bird registration (15 December 2026 to 14 January
+ * 2027), 10% off for mid registration (15 January to 14 February 2027) and
+ * full price for late registration (15 February to 10 March 2027, the last
+ * day to register: src/lib/registration-window.ts).
+ *
+ * `untilIso` is the first Lagos day the window no longer applies (exclusive,
+ * 00:00 WAT). The window is fixed by the date you register: anyone registering
+ * before 15 December gets the early bird rate too. The central backend
+ * charges the same (config central.nlbs_registration.pricing, keyed on the
+ * registration's submitted_at); tests/registration-pricing.test.ts compares them.
+ */
+export type PricingWindow = {
+  key: "early" | "mid" | "late";
+  label: string;
+  discountPercent: number;
+  fromIso: string;
+  untilIso: string;
+  /** "15 December 2026 to 14 January 2027" */
+  period: string;
+};
+
+/** Shown with the schedule on /register. */
+export const pricingNote =
+  "Class prices stay the same; the date you register sets your discount. The price on the payment step already includes it.";
+
+export const pricingWindows: PricingWindow[] = [
+  {
+    key: "early",
+    label: "Early bird registration",
+    discountPercent: 20,
+    fromIso: "2026-12-15",
+    untilIso: "2027-01-15",
+    period: "15 December 2026 to 14 January 2027",
+  },
+  {
+    key: "mid",
+    label: "Mid registration",
+    discountPercent: 10,
+    fromIso: "2027-01-15",
+    untilIso: "2027-02-15",
+    period: "15 January to 14 February 2027",
+  },
+  {
+    key: "late",
+    label: "Late registration",
+    discountPercent: 0,
+    fromIso: "2027-02-15",
+    untilIso: "2027-03-11",
+    period: "15 February to 10 March 2027",
+  },
+];
+
+const lagosMidnight = (iso: string) => Date.parse(`${iso}T00:00:00+01:00`);
+
+/** The pricing window for a registration made at `now` (ms). Before 15 Dec: early bird. After 10 Mar: late (registration is closed by then). */
+export function pricingWindowAt(now: number): PricingWindow {
+  return (
+    pricingWindows.find((w) => now < lagosMidnight(w.untilIso)) ?? pricingWindows[pricingWindows.length - 1]
+  );
+}
+
+/** Whole naira, rounded to the naira like the backend (kobo integer maths). */
+export function discountedPrice(price: number, discountPercent: number): number {
+  return Math.round((price * (100 - discountPercent)) / 100);
+}
+
+export const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
+
+export type ClassPrice = {
+  price: number;
+  priceDisplay: string;
+  /** The full class price, when a discount applies. */
+  fullPriceDisplay: string | null;
+  window: PricingWindow;
+};
+
+/** What a class costs for someone registering at `now`. */
+export function classPriceAt(c: Pick<DelegateClass, "price">, now: number): ClassPrice {
+  const window = pricingWindowAt(now);
+  const price = discountedPrice(c.price, window.discountPercent);
+  return {
+    price,
+    priceDisplay: naira(price),
+    fullPriceDisplay: window.discountPercent > 0 ? naira(c.price) : null,
+    window,
+  };
+}
 
 export const classPayment = {
   provider: "Paystack",

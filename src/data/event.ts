@@ -9,38 +9,43 @@
 
 export const event = {
   shortName: "Nigeria 2.0",
-  name: "Nigerian Leadership Business Summit 2026",
-  fullName: "Nigeria 2.0 Nigerian Leadership Business Summit 2026",
-  edition: "2026 Edition",
+  /** Edition year. Convener, 9 Dec 2026: the summit moved to 15 March 2027 and is now NLBS 2027. */
+  year: 2027,
+  name: "Nigeria Leadership Business Summit 2027",
+  fullName: "Nigeria 2.0 Nigeria Leadership Business Summit 2027",
+  edition: "2027 Edition",
   theme: "Nigeria 2.0: Unlocking Capital, Talent & Technology for a Resilient Economy",
   themeShort: "Unlocking Capital, Talent & Technology for a Resilient Economy",
-  tagline: "Invest in People. Invest in Possibilities.",
+  /** As printed on the 2027 logo. */
+  tagline: "Invest in People, Invest in Possibilities",
   convener: "HBC Business Help",
   date: {
-    /** ISO calendar date. Moved from Monday 23 November 2026 (see `reschedule`). */
-    iso: "2026-12-10",
-    display: "Thursday, 10 December 2026",
-    short: "10 Dec 2026",
+    /** ISO calendar date. Moved from Thursday 10 December 2026 (see `reschedule`). */
+    iso: "2027-03-15",
+    display: "Monday, 15 March 2027",
+    short: "15 Mar 2027",
     timeZone: "Africa/Lagos",
-    /** Start and end, local. "New date" flyer (21 Nov 2026): "9AM - 5PM". */
+    /** Start and end, local. Pitch Arena brief (9 Dec 2026): "9:00AM - 6:30PM, Doors Open 8:00AM". */
     startTime: "09:00",
     startDisplay: "9:00 AM WAT",
-    endTime: "17:00",
-    endDisplay: "5:00 PM WAT",
-    hoursDisplay: "9:00 AM to 5:00 PM WAT",
+    endTime: "18:30",
+    endDisplay: "6:30 PM WAT",
+    hoursDisplay: "9:00 AM to 6:30 PM WAT",
+    doorsDisplay: "Doors open 8:00 AM",
   },
   /**
-   * Convener's "New date alert" flyer (assets-src/announcements/new-date-10-dec-2026.jpeg, received 21 Nov 2026):
-   * the summit moved from Monday 23 November to Thursday 10 December 2026, same
-   * venue. Tickets and Talent Fund selections stay valid. The site says
-   * "invitation" for ticket because the summit is invitation-only.
+   * Convener's update of 9 Dec 2026: "New date fixed: 15th March, 2027 ...
+   * work has started focusing on 15th March 2027". The summit moved from
+   * Thursday 10 December 2026 (itself moved from 23 November), same venue.
+   * Validity keeps the rule the convener set at the last move: paid seats and
+   * Talent Fund selections carry over to the new date.
    */
   reschedule: {
-    previousIso: "2026-11-23",
-    previousDisplay: "Monday, 23 November 2026",
-    previousShort: "23 Nov 2026",
+    previousIso: "2026-12-10",
+    previousDisplay: "Thursday, 10 December 2026",
+    previousShort: "10 Dec 2026",
     label: "New date",
-    tagline: "Same vision. Bigger stage. Better experience.",
+    tagline: "Now NLBS 2027. Same venue, more time to prepare.",
     validity: "Your Talent Fund selection or paid seat remains valid. Save the new date.",
   },
   venue: {

@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import { centralConfig, NOT_OPEN, submitToCentral, type CentralForm } from "@/lib/central";
 import { prepare } from "@/lib/outgoing";
 import { PRIVACY_VERSION } from "@/lib/privacy";
-import { validEnquiry, validRegistration } from "./fixtures";
+import { validEnquiry, validPitch, validRegistration } from "./fixtures";
 import { validSkills } from "./talent-form.test";
 
 const CONFIG = { apiUrl: "https://api.nlbs.com.ng", siteKey: "pk_test_123" };
@@ -159,6 +159,7 @@ describe("contract with the central backend", () => {
       "nlbs-enquiry.json",
       "nlbs-sponsor.json",
       "nlbs-talent-jobs.json",
+      "nlbs-pitch.json",
     ])
       expect(names).toContain(n);
   });
@@ -237,6 +238,16 @@ describe("contract with the central backend", () => {
       }),
     ).toEqual(fixtureKeys("nlbs-university"));
   });
+  it.skipIf(!hasBackend)(
+    "pitch application sends exactly the fields the backend fixture has, typed the same",
+    () => {
+      expect(sentKeys("pitch", validPitch)).toEqual(fixtureKeys("nlbs-pitch"));
+      const fixture = JSON.parse(readFileSync(join(FIXTURES, "nlbs-pitch.json"), "utf8"));
+      const p = prepare.pitch(validPitch);
+      if (!p.ok) throw new Error(p.error);
+      for (const k of Object.keys(p.fields)) expect(typeof p.fields[k], k).toBe(typeof fixture[k]);
+    },
+  );
 });
 
 describe("static site guarantees", () => {

@@ -232,25 +232,29 @@ export const dealPhases = dealFlow.reduce<{ phase: DealPhase; start: number; cou
   [],
 );
 
+/**
+ * Homepage and section teaser for the NLBS 2027 Startup Pitch Arena. The full
+ * brief (eligibility, judging, fees, dates) is src/data/pitch-arena.ts.
+ */
 export const pitchArena = {
   heading: "The Startup Pitch Arena",
-  subheading: "Ideas seeking capital. Solutions seeking scale.",
-  lead: "Selected startups will present their businesses to investors, business leaders and ecosystem partners. The summit aims to showcase innovation from 50 startups.",
+  subheading: "Not a prize competition. A marketplace for investment.",
+  lead: "Serious founders meet serious investors: in one room, on one stage, on one day. The Top 50 startups exhibit at the summit and the Top 10 pitch live to 800 delegates, investors, CEOs and national media.",
   format: [
     {
-      title: "Selection",
-      detail:
-        "Startups are selected ahead of the summit. Criteria will be published with the application details.",
+      title: "Apply free",
+      detail: "Submit the Pitch Arena application with a 2-minute pitch video by 28 February 2027.",
     },
     {
-      title: "Pitch",
+      title: "Top 50 exhibit",
       detail:
-        "Selected founders present on the summit stage to an audience of investors and ecosystem leaders.",
+        "Selected on 5 March 2027. Exhibit at Eko Convention Centre and meet investors at the Meet and Greet.",
     },
     {
-      title: "Engagement",
-      detail: "Investors and partners connect with founders during the summit's structured networking.",
+      title: "Top 10 pitch",
+      detail:
+        "5 minutes pitch and 5 minutes Q&A on the main stage on 15 March 2027, with direct investor access.",
     },
   ],
-  datesStatus: "Application details coming soon",
+  datesStatus: "Applications open now. Deadline 28 February 2027",
 };

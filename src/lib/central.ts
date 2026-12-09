@@ -15,7 +15,8 @@ import { PRIVACY_VERSION } from "@/lib/privacy";
  * open yet rather than pretending to succeed.
  */
 
-export type CentralForm = "registration" | "enquiry" | "talent" | "sponsor" | "university" | "privacy";
+export type CentralForm =
+  "registration" | "enquiry" | "talent" | "sponsor" | "university" | "privacy" | "pitch";
 
 export type CentralConfig = { apiUrl: string; siteKey: string };
 
@@ -38,6 +39,7 @@ export const NOT_OPEN: Record<CentralForm, string> = {
   sponsor: "The partner form is not connected yet. Please contact the convener's office.",
   university: "The confirmation form is not connected yet. Please email info@nlbs.com.ng instead.",
   privacy: "The privacy request form is not connected yet. Please email our Data Protection Officer instead.",
+  pitch: "Pitch Arena applications are not connected yet. Please email info@nlbs.com.ng instead.",
 };
 
 const GENERIC = "We could not send your submission. Please try again in a moment.";

@@ -11,6 +11,7 @@ import {
   talentApplicationSchema,
 } from "@/lib/talent-form";
 import { submitToCentral, type CentralForm } from "@/lib/central";
+import { pitchApplicationSchema, pitchPayload } from "@/lib/pitch-form";
 import { privacyRequestPayload, privacyRequestSchema } from "@/lib/privacy";
 import { universityFormSchema, universityPayload } from "@/lib/university-form";
 
@@ -68,6 +69,11 @@ export const prepare: Record<CentralForm, (values: unknown) => Prepared> = {
   university(values) {
     const r = universityFormSchema.safeParse(values);
     return r.success ? { ok: true, fields: universityPayload(r.data) } : invalid();
+  },
+
+  pitch(values) {
+    const r = pitchApplicationSchema.safeParse(values);
+    return r.success ? { ok: true, fields: pitchPayload(r.data) } : invalid();
   },
 
   talent(values) {

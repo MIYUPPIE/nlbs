@@ -8,11 +8,11 @@ import { speakers } from "@/data/speakers";
  */
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.nlbs.com.ng").replace(/\/$/, "");
 
-export const siteTitle = "Nigeria 2.0 | Nigerian Leadership Business Summit 2026";
+export const siteTitle = `Nigeria 2.0 | ${event.name}`;
 
 /**
- * Schema.org Event. Start and end from the convener's "New date" flyer
- * (9:00 AM to 5:00 PM WAT). The summit was moved (event.reschedule), so it is
+ * Schema.org Event. Start and end from the convener's Pitch Arena brief
+ * (9:00 AM to 6:30 PM WAT, 15 March 2027). The summit was moved (event.reschedule), so it is
  * marked EventRescheduled with previousStartDate, as schema.org and Google's
  * event guidelines ask for a moved event (search results show the new date
  * and that it changed).

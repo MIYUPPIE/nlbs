@@ -16,7 +16,7 @@ export function EditionSection() {
           title="Building on 2025"
           lead={
             <>
-              The 2026 summit builds on the {event.previousEdition.year} edition, themed{" "}
+              The {event.year} summit builds on the {event.previousEdition.year} edition, themed{" "}
               <strong className="font-semibold text-navy-950">{event.previousEdition.theme}</strong>. This
               year, the emphasis shifts toward practical connections between capital, talent and technology.
             </>
@@ -57,7 +57,7 @@ export function EditionSection() {
               aria-hidden="true"
               className="absolute inset-0 bg-gradient-to-t from-navy-950 via-navy-950/70 to-navy-950/30"
             />
-            <p className="relative font-display text-6xl text-gold">2026</p>
+            <p className="relative font-display text-6xl text-gold">{event.year}</p>
             <p className="relative mt-6 text-xs font-semibold tracking-[0.2em] text-gold uppercase">Theme</p>
             <h3 className="relative mt-2 font-display text-3xl">{event.themeShort}</h3>
             <p className="relative mt-6 text-sm text-mist">From dialogue to deals.</p>

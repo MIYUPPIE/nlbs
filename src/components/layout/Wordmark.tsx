@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { event } from "@/data/event";
 import { LogoMark } from "@/components/layout/LogoMark";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +17,7 @@ export function Wordmark({ className, compact = false }: { className?: string; c
         </span>
         {!compact && (
           <span className="mt-1.5 hidden text-[0.6rem] font-medium tracking-[0.18em] text-mist uppercase sm:block">
-            Leadership Business Summit 2026
+            Leadership Business Summit {event.year}
           </span>
         )}
       </span>

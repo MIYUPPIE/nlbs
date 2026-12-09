@@ -20,6 +20,24 @@ async function toPayment(page: Page) {
 }
 
 test.describe("registration with delegate classes", () => {
+  // Late registration (full price): the class prices below are the list prices. Discounts: own test.
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-02-20T11:00:00Z"));
+  });
+
+  test("an early bird registration is quoted 20% off with the full price struck through", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-12-20T11:00:00Z"));
+    await page.goto("/register");
+    await page.getByRole("radio", { name: "Executive Class" }).check();
+    await fillDetails(page, "early@example.com");
+    await toPayment(page);
+    await expect(page.getByTestId("order-total")).toContainText("₦160,000");
+    await expect(page.getByTestId("price-discount")).toHaveText("Early bird registration: 20% off ₦200,000");
+    await expect(page.getByRole("button", { name: "Continue to payment · ₦160,000" })).toBeVisible();
+  });
+
   test("asks for a class first and shows inline validation", async ({ page }) => {
     await page.goto("/register");
     await page.getByRole("button", { name: "Choose your class to continue" }).click();

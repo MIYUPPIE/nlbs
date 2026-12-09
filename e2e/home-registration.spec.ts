@@ -20,7 +20,7 @@ const serious = async (page: Page, include: string) =>
 test.describe("homepage registration", () => {
   test("sits straight after the hero, with the deadline and days left", async ({ page }) => {
     const errors = trackErrors(page);
-    await page.clock.setFixedTime(lagos("2026-11-23T12:00:00"));
+    await page.clock.setFixedTime(lagos("2026-12-09T12:00:00"));
     await page.goto("/");
     const order = await page.evaluate(() =>
       [...document.querySelectorAll("main > section")]
@@ -32,21 +32,33 @@ test.describe("homepage registration", () => {
     const section = page.locator("#register");
     await expect(section.getByRole("heading", { level: 2, name: "Secure your seat" })).toBeVisible();
     await expect(section.getByText("Delegate registration is open")).toBeVisible();
-    await expect(section.locator('time[datetime="2026-12-06"]')).toHaveText("6 December 2026");
-    await expect(section.getByTestId("registration-days-left")).toHaveText("14 days left");
+    await expect(section.locator('time[datetime="2027-03-10"]')).toHaveText("10 March 2027");
+    await expect(section.getByText(", 11:59pm")).toBeVisible();
+    await expect(section.getByText(/three days before/)).toHaveCount(0);
+    await expect(section.getByTestId("registration-days-left")).toHaveText("92 days left");
     await expect(section.getByText("Once vetted: your class, seat number and entry QR code.")).toBeVisible();
     await expect(section.getByText("Step 2: Get vetted")).toBeVisible();
     await expect(section.getByText(/\bpa(y|id)\b|paystack/i)).toHaveCount(0);
 
     // The hero repeats the deadline under its buttons.
     const hero = page.getByTestId("hero-registration-deadline");
-    await expect(hero).toContainText("Delegate registration open until 6 December 2026");
-    await expect(hero.getByTestId("registration-days-left")).toHaveText("14 days left");
+    await expect(hero).toContainText("Delegate registration open until 10 March 2027");
+    await expect(hero.getByTestId("registration-days-left")).toHaveText("92 days left");
     expect(errors).toEqual([]);
   });
 
-  test("says 'Last day to register' on 6 December", async ({ page }) => {
-    await page.clock.setFixedTime(lagos("2026-12-06T18:00:00"));
+  test("shows the discount schedule with today's window marked", async ({ page }) => {
+    await page.clock.setFixedTime(lagos("2027-01-20T12:00:00"));
+    await page.goto("/");
+    const schedule = page.locator("#register").getByTestId("pricing-schedule");
+    await expect(schedule.locator("li")).toHaveCount(3);
+    await expect(schedule.locator('[data-window="mid"]')).toHaveAttribute("data-current", "true");
+    await expect(schedule.locator('[data-window="early"]')).toContainText("20% off");
+    await expect(schedule.locator('[data-window="late"]')).toContainText("Full price");
+  });
+
+  test("says 'Last day to register' on 10 March 2027", async ({ page }) => {
+    await page.clock.setFixedTime(lagos("2027-03-10T18:00:00"));
     await page.goto("/");
     await expect(page.locator("#register").getByTestId("registration-days-left")).toHaveText(
       "Last day to register",

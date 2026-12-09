@@ -7,9 +7,11 @@ import {
   classPayment,
   entryRoutes,
   preEventTimeline,
+  pricingNote,
   registrationModel,
 } from "@/data/registration-plan";
 import { PageHero } from "@/components/layout/PageHero";
+import { PricingSchedule } from "@/components/sections/PricingSchedule";
 import { RegistrationForm } from "@/components/forms/RegistrationForm";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Container } from "@/components/ui/Container";
@@ -24,12 +26,12 @@ import { eventJsonLd } from "@/lib/site";
 export const metadata = registrationOpen
   ? pageMetadata({
       title: "Register",
-      description: `Register for Nigeria 2.0, the Nigerian Leadership Business Summit 2026: choose your delegate class and get vetted for your seat. ${event.date.display.replace(",", "")}, ${event.venue.display}. Open until ${c.lastDay}.`,
+      description: `Register for Nigeria 2.0, the ${event.name}: choose your delegate class and get vetted for your seat. ${event.date.display.replace(",", "")}, ${event.venue.display}. Open until ${c.lastDay}.`,
       path: "/register",
     })
   : pageMetadata({
       title: "Registration Closed",
-      description: `Registration for Nigeria 2.0, the Nigerian Leadership Business Summit 2026, has closed. New date: ${event.date.display.replace(",", "")}, ${event.venue.display}. ${event.reschedule.validity}`,
+      description: `Registration for Nigeria 2.0, the ${event.name}, has closed. New date: ${event.date.display.replace(",", "")}, ${event.venue.display}. ${event.reschedule.validity}`,
       path: "/register",
     });
 
@@ -145,10 +147,16 @@ function OpenRegistration() {
           <p className="mb-8 flex items-center gap-3 rounded-xl border border-gold/50 bg-white p-4 text-sm font-semibold text-navy-950">
             <CalendarDays aria-hidden="true" className="size-5 shrink-0 text-gold-ink" />
             <span>
-              Registration is open until <time dateTime={c.lastDayIso}>{c.lastDay}</time>, three days before
-              the summit.
+              Registration is open until 11:59pm on <time dateTime={c.lastDayIso}>{c.lastDay}</time>.
             </span>
           </p>
+          <div className="mb-10">
+            <h2 className="text-xs font-semibold tracking-[0.22em] text-gold-ink uppercase">
+              Register early, save more
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted">{pricingNote}</p>
+            <PricingSchedule tone="light" className="mt-4" />
+          </div>
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="lg:col-span-8">
               <RegistrationForm />

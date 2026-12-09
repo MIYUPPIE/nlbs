@@ -4,6 +4,7 @@ import { event } from "@/data/event";
 import { registrationModel } from "@/data/registration-plan";
 import { delegateTypes } from "@/lib/registration";
 import { registrationClosure as c, registrationOpen } from "@/lib/registration-window";
+import { PricingSchedule } from "@/components/sections/PricingSchedule";
 import { RegistrationDaysLeft } from "@/components/sections/RegistrationDaysLeft";
 import { Container } from "@/components/ui/Container";
 import { GoldButton } from "@/components/ui/GoldButton";
@@ -76,11 +77,16 @@ export function RegistrationSection() {
                     <time dateTime={c.lastDayIso} className="font-semibold">
                       {c.lastDay}
                     </time>
-                    <span className="text-mist">, three days before the summit</span>
+                    <span className="text-mist">, 11:59pm</span>
                   </span>
                 </p>
                 <RegistrationDaysLeft className="shrink-0 text-sm font-semibold text-gold empty:hidden" />
               </div>
+
+              <h3 className="mt-8 text-xs font-semibold tracking-[0.22em] text-gold uppercase">
+                Register early, save more
+              </h3>
+              <PricingSchedule className="mt-4" />
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <GoldButton href="/register#request" size="lg">

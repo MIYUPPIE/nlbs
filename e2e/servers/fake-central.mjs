@@ -162,7 +162,9 @@ createServer((req, res) => {
     }
     if (typeof body.website === "string" && body.website !== "")
       return send(res, 201, { ok: true, reference: `N2-${chunk()}-${chunk()}` }, origin);
-    if (!["registration", "enquiry", "talent", "sponsor", "university", "privacy"].includes(body.form))
+    if (
+      !["registration", "enquiry", "talent", "sponsor", "university", "privacy", "pitch"].includes(body.form)
+    )
       return send(res, 404, { ok: false, error: "Unknown form." }, origin);
     remember(body);
     const reference = `N2-${chunk()}-${chunk()}`;

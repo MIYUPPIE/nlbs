@@ -1,3 +1,4 @@
+import { event } from "@/data/event";
 import { PageHero } from "@/components/layout/PageHero";
 import { CTASection } from "@/components/sections/CTASection";
 import { PartnershipDetailsSection } from "@/components/sections/PartnershipDetailsSection";
@@ -9,8 +10,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "Partners",
-  description:
-    "Partner with Nigeria 2.0 as a Founding Stakeholder or an Official Sponsor of the Nigerian Leadership Business Summit 2026. Limited slots on both tracks.",
+  description: `Partner with Nigeria 2.0 as a Founding Stakeholder or an Official Sponsor of the ${event.name}. Limited slots on both tracks.`,
   path: "/partners",
 });
 

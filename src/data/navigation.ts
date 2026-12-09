@@ -3,7 +3,7 @@ export type NavLink = { label: string; href: string };
 /** Talent Fund final shortlist. Linked from /talent, /talentnigeria20 (once closed), the drawer and the footer; noindex. */
 export const shortlistPath = "/talentnigeria20/shortlist";
 
-/** Desktop header links, in the order given by the brief, then FAQ (it was mobile-only until Oct 2026). */
+/** Desktop header links, in the order given by the brief, then Pitch Arena and Blog (convener, 9 Dec 2026), then FAQ. */
 export const primaryNav: NavLink[] = [
   { label: "About", href: "/about" },
   { label: "Programme", href: "/programme" },
@@ -12,13 +12,14 @@ export const primaryNav: NavLink[] = [
   { label: "Talent", href: "/talent" },
   { label: "Technology", href: "/technology" },
   { label: "Partners", href: "/partners" },
+  { label: "Pitch Arena", href: "/startup-pitch" },
+  { label: "Blog", href: "/blog" },
   { label: "FAQ", href: "/faq" },
 ];
 
 /** Mobile drawer adds the secondary pages. */
 export const mobileNav: NavLink[] = [
   ...primaryNav,
-  { label: "Startup Pitch Arena", href: "/startup-pitch" },
   { label: "Innovation Exhibition", href: "/exhibition" },
   { label: "Talent Fund Application", href: "/talentnigeria20" },
   { label: "Talent Fund Shortlist", href: shortlistPath },
@@ -34,6 +35,7 @@ export const footerNav: NavLink[] = [
   { label: "Technology", href: "/technology" },
   { label: "Partners", href: "/partners" },
   { label: "Registration", href: "/register" },
+  { label: "Blog", href: "/blog" },
   { label: "FAQ", href: "/faq" },
   { label: "Contact", href: "/contact" },
 ];
@@ -64,6 +66,7 @@ export const allRoutes = [
   "/talent",
   "/technology",
   "/startup-pitch",
+  "/blog",
   "/exhibition",
   "/partners",
   "/register",

@@ -42,7 +42,7 @@ describe("carousel facts come from src/data", () => {
   });
 
   it("the hook names the summit date, not a bare weekday that would read as this week", () => {
-    expect(carousel.cover.hook).toBe("The agenda for Nigeria’s next decade is set on 10 December.");
+    expect(carousel.cover.hook).toBe("The agenda for Nigeria’s next decade is set on 15 March.");
     expect(carousel.cover.hook).not.toMatch(/day\./);
   });
 

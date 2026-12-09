@@ -1,7 +1,7 @@
 /**
- * Delegate registration window. Closed 20 Nov 2026; reopened 23 Nov 2026 when
- * the summit moved to 10 Dec, closing three days before it (00:00 on 7 Dec,
- * Lagos). Guards: one switch with one deadline; every site-wide "Register"
+ * Delegate registration window. The summit moved to 15 March 2027 (convener,
+ * 9 Dec 2026); registration is open and closes at the end of 10 March 2027
+ * (00:00 on 11 March, Lagos). Guards: one switch with one deadline; every site-wide "Register"
  * button follows it; the deploy script refuses a /register that does not
  * match the deadline; the Talent Fund application stays closed; the homepage
  * carries the shortlist straight after the hero.
@@ -27,43 +27,45 @@ const lagos = (iso: string) => Date.parse(`${iso}+01:00`);
 const DAY = 24 * 60 * 60 * 1000;
 
 describe("registration window", () => {
-  it("is open now (reopened 23 Nov 2026) and up to the last second of 6 Dec in Lagos", () => {
-    expect(isRegistrationOpen(undefined, lagos("2026-11-23T12:00:00"))).toBe(true);
-    expect(isRegistrationOpen(undefined, lagos("2026-12-06T23:59:59"))).toBe(true);
+  it("is open now (9 Dec 2026, summit moved to 15 Mar 2027) and up to the last second of 10 Mar 2027 in Lagos", () => {
+    expect(isRegistrationOpen(undefined, lagos("2026-12-09T12:00:00"))).toBe(true);
+    expect(isRegistrationOpen(undefined, lagos("2026-12-15T00:00:00"))).toBe(true);
+    expect(isRegistrationOpen(undefined, lagos("2027-03-10T23:59:59"))).toBe(true);
   });
 
-  it("closes at 00:00 on 7 Dec 2026 in Lagos (23:00 UTC on 6 Dec) and stays closed", () => {
-    expect(closesAtMs).toBe(Date.parse("2026-12-06T23:00:00Z"));
-    expect(isRegistrationOpen(undefined, lagos("2026-12-07T00:00:00"))).toBe(false);
-    expect(isRegistrationOpen(undefined, lagos("2026-12-10T09:00:00"))).toBe(false);
-    expect(isRegistrationOpen("", lagos("2027-01-01T00:00:00"))).toBe(false);
+  it("closes at 00:00 on 11 Mar 2027 in Lagos (23:00 UTC on 10 Mar) and stays closed", () => {
+    expect(closesAtMs).toBe(Date.parse("2027-03-10T23:00:00Z"));
+    expect(isRegistrationOpen(undefined, lagos("2027-03-11T00:00:00"))).toBe(false);
+    expect(isRegistrationOpen(undefined, lagos("2027-03-15T09:00:00"))).toBe(false);
+    expect(isRegistrationOpen("", lagos("2027-06-01T00:00:00"))).toBe(false);
   });
 
-  it("closes three days before the summit (event.ts)", () => {
-    expect(lagos(`${event.date.iso}T00:00:00`) - closesAtMs).toBe(3 * DAY);
+  it("closes four days before the summit (event.ts): late registration ends 10 Mar, convener 9 Dec 2026", () => {
+    expect(lagos(`${event.date.iso}T00:00:00`) - closesAtMs).toBe(4 * DAY);
   });
 
   it("only the exact override values force it", () => {
-    const after = lagos("2026-12-08T12:00:00");
-    const before = lagos("2026-11-25T12:00:00");
+    const after = lagos("2027-03-12T12:00:00");
+    const before = lagos("2027-01-05T12:00:00");
     expect(isRegistrationOpen("open", after)).toBe(true);
     expect(isRegistrationOpen("closed", before)).toBe(false);
-    expect(isRegistrationOpen("OPEN", after)).toBe(false);
-    expect(isRegistrationOpen("CLOSED", before)).toBe(true);
+    expect(isRegistrationOpen("yes", before)).toBe(true);
+    expect(isRegistrationOpen("yes", after)).toBe(false);
   });
 
   it("states the dates the pages print", () => {
-    expect(registrationClosure.lastDayIso).toBe("2026-12-06");
-    expect(registrationClosure.lastDay).toBe("6 December 2026");
-    expect(registrationClosure.closedIso).toBe("2026-12-07");
-    expect(registrationClosure.closed).toBe("7 December 2026");
-    expect(registrationClosure.body).toContain("7 December 2026");
+    expect(registrationClosure.lastDayIso).toBe("2027-03-10");
+    expect(registrationClosure.lastDay).toBe("10 March 2027");
+    expect(registrationClosure.closedIso).toBe("2027-03-11");
+    expect(registrationClosure.closed).toBe("11 March 2027");
+    expect(registrationClosure.body).toContain("11 March 2027");
+    expect(registrationClosure.body).toContain(event.name);
   });
 
   const PHP = "../central-backend/services/api/config/central.php";
   it.skipIf(!existsSync(join(ROOT, PHP)))("matches the central backend deadline", () => {
     const php = read(PHP);
-    expect(php).toMatch(/'nlbs_registration' => \[\s*'closes' => '2026-12-07 00:00:00'/);
+    expect(php).toMatch(/'nlbs_registration' => \[\s*'closes' => '2027-03-11 00:00:00'/);
   });
 
   it("points the site-wide button at the form while open and the shortlist once closed", () => {
@@ -95,7 +97,7 @@ describe("registration window", () => {
     expect(sh).toContain('data-registration="closed"');
     expect(sh).toContain('data-registration="open"');
     // The script reads closesAt with this sed pattern; keep the source line in that shape.
-    expect(read("src/lib/registration-window.ts")).toMatch(/^ *closesAt: "2026-12-07T00:00:00\+01:00",$/m);
+    expect(read("src/lib/registration-window.ts")).toMatch(/^ *closesAt: "2027-03-11T00:00:00\+01:00",$/m);
   });
 
   it("the e2e closed build forces it closed", () => {
@@ -154,13 +156,13 @@ describe("talent fund application", () => {
 
 describe("days left to register (Lagos days, counting today)", () => {
   it.each([
-    ["2026-11-23T12:00:00", 14, "14 days left"],
-    ["2026-11-23T00:00:00", 14, "14 days left"],
-    ["2026-12-05T23:59:59", 2, "2 days left"],
-    ["2026-12-06T00:00:00", 1, "Last day to register"],
-    ["2026-12-06T23:59:59", 1, "Last day to register"],
-    ["2026-12-07T00:00:00", 0, null],
-    ["2026-12-10T09:00:00", 0, null],
+    ["2026-12-09T12:00:00", 92, "92 days left"],
+    ["2027-03-09T00:00:00", 2, "2 days left"],
+    ["2027-03-09T23:59:59", 2, "2 days left"],
+    ["2027-03-10T00:00:00", 1, "Last day to register"],
+    ["2027-03-10T23:59:59", 1, "Last day to register"],
+    ["2027-03-11T00:00:00", 0, null],
+    ["2027-03-15T09:00:00", 0, null],
   ])("%s Lagos -> %i (%s)", (at, days, label) => {
     expect(registrationDaysLeft(lagos(at))).toBe(days);
     expect(daysLeftLabel(days)).toBe(label);

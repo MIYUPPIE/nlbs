@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
 import { event } from "@/data/event";
 import { brandDataUri } from "@/lib/logo-image";
 
-export const alt = `Nigeria 2.0: Nigerian Leadership Business Summit 2026, new date ${event.date.display}, ${event.venue.display}`;
+export const alt = `Nigeria 2.0: ${event.name}, new date ${event.date.display}, ${event.venue.display}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

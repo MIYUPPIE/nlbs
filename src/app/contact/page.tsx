@@ -11,8 +11,7 @@ const venuePhoto = photo("venue-eko-night");
 
 export const metadata = pageMetadata({
   title: "Contact",
-  description:
-    "Contact HBC Business Help, convener of the Nigeria 2.0 Leadership Business Summit 2026, Eko Convention Centre, Lagos.",
+  description: `Contact HBC Business Help, convener of Nigeria 2.0, the ${event.name}, Eko Convention Centre, Lagos.`,
   path: "/contact",
 });
 
@@ -46,7 +45,7 @@ export default function ContactPage() {
                   />
                 </span>
                 <h2 className="mt-6 font-display text-3xl text-navy-950">{event.convener}</h2>
-                <p className="mt-1 text-muted">Nigeria 2.0 Leadership Business Summit 2026</p>
+                <p className="mt-1 text-muted">Nigeria 2.0, {event.name}</p>
                 <dl className="mt-8 space-y-5 text-sm">
                   <div>
                     <dt className="flex items-center gap-3 font-semibold text-navy-950">
