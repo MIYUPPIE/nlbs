@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { openClassKeys } from "@/data/registration-plan";
+import { TERMS_REQUIRED } from "@/lib/terms";
 
 /**
  * Registration contract. Shared by the client form and the /api/register
@@ -86,6 +87,8 @@ export const registrationSchema = z
      * accessNeeds is filled in (the backend enforces the same rule).
      */
     accessNeedsConsent: z.string().optional().default(""),
+    /** NLBS 2027 Terms & Conditions, ticked on the payment step before submitting (src/lib/terms.ts). */
+    acceptTerms: z.literal("yes", { error: TERMS_REQUIRED }),
     /** Honeypot. Real users never see or fill this field. */
     website: z.string().max(0).optional().or(z.literal("")),
   })

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createReference, delegateTypes, registrationSchema, sectors } from "@/lib/registration";
+import {
+  ACCESS_CONSENT_MESSAGE,
+  createReference,
+  delegateTypes,
+  registrationSchema,
+  sectors,
+} from "@/lib/registration";
 import { validRegistration } from "./fixtures";
 
 const errorsFor = (input: unknown) => {
@@ -114,5 +120,22 @@ describe("createReference", () => {
   it("is deterministic for a given random source", () => {
     expect(createReference(() => 0)).toBe("N2-AAAA-AAAA");
     expect(createReference(() => 0.9999)).toBe("N2-9999-9999");
+  });
+});
+
+describe("step 1 checks before the Terms & Conditions box (regression, 18 Dec 2026)", () => {
+  // Step 1 runs before the payment step, where the terms box lives. zod skips the
+  // object-level dietary consent check while any field fails, so step 1 must
+  // validate with a passing stand-in for acceptTerms (useSubmissionForm.validate).
+  const step1 = { ...validRegistration, acceptTerms: "", accessNeeds: "Halal meals", accessNeedsConsent: "" };
+
+  it("an empty terms box would hide the dietary consent error", () => {
+    expect(errorsFor(step1)).not.toHaveProperty("accessNeedsConsent");
+  });
+
+  it("with the stand-in, the dietary consent error shows on step 1", () => {
+    expect(errorsFor({ ...step1, acceptTerms: "yes" })).toEqual({
+      accessNeedsConsent: ACCESS_CONSENT_MESSAGE,
+    });
   });
 });

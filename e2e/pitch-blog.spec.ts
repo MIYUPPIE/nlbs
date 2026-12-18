@@ -45,7 +45,9 @@ test.describe("Startup Pitch Arena", () => {
     await form.getByLabel(/Business model/).fill("A commission on every order, plus a vendor fee.");
     await form.getByLabel(/Product stage/).selectOption("Live product or service with customers");
     await form.getByLabel(/Market validation/).selectOption("Paying customers");
-    await form.getByLabel(/^Traction/).fill("1,200 farmers onboarded and 340 paying vendors so far.");
+    await form
+      .getByRole("textbox", { name: /^Traction/ })
+      .fill("1,200 farmers onboarded and 340 paying vendors so far.");
     await form.getByLabel(/Team size/).fill("9");
     await form.getByLabel(/Funding raised/).fill("None yet");
     await form.getByLabel(/Founders and key roles/).fill("Amara (CEO), Tobi (CTO).");
@@ -55,10 +57,31 @@ test.describe("Startup Pitch Arena", () => {
     await form.getByLabel(/will attend NLBS 2027 in person/).check();
     await form.getByLabel(/Exhibition Fee by/).check();
     await form.getByLabel(/information in this application is accurate/).check();
+    // The deck: a PDF that covers the five areas, each ticked.
+    await form.locator("#f-deck").setInputFiles({
+      name: "farmlink-deck.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n% farmlink deck\n%%EOF\n"),
+    });
+    await expect(form.getByTestId("deck-name")).toHaveText("farmlink-deck.pdf");
+    const areas = form.getByTestId("deck-areas").getByRole("checkbox");
+    await expect(areas).toHaveCount(5);
+    for (const box of await areas.all()) await box.check();
+    await expect(form.getByTestId("terms-link")).toHaveAttribute("href", /\/terms/);
+    await form.getByLabel(/I have read and agree to the/).check();
     await form.getByRole("button", { name: "Submit application" }).click();
 
     const body = (await posted).postDataJSON();
-    expect(body).toMatchObject({ form: "pitch", startupName: "FarmLink", teamSize: 9, attendInPerson: true });
+    expect(body).toMatchObject({
+      form: "pitch",
+      startupName: "FarmLink",
+      teamSize: 9,
+      attendInPerson: true,
+      acceptTerms: true,
+      termsVersion: expect.any(String),
+      deckCovers: ["problem", "solution", "traction", "team", "investment"],
+      deck: { name: "farmlink-deck.pdf", type: "application/pdf" },
+    });
     await expect(page.locator('[data-pitch="received"]')).toContainText("Application received");
   });
 

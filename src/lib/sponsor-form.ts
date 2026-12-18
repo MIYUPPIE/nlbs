@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sponsorBenefits, trackById, tracks, type TrackId } from "@/data/partnership";
 import { sectors } from "@/lib/registration";
+import { TERMS_REQUIRED } from "@/lib/terms";
 
 /**
  * Partner booking form (/sponsors). Shared by the client form
@@ -109,6 +110,7 @@ export const sponsorFormSchema = z
     acknowledge: z.literal("yes", {
       error: "Please confirm you understand how a slot is secured.",
     }),
+    acceptTerms: z.literal("yes", { error: TERMS_REQUIRED }),
     website: z.string().max(0).optional().or(z.literal("")),
   })
   .superRefine((d, ctx) => {

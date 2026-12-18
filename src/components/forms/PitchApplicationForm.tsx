@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import { CircleAlert, CircleCheck, LoaderCircle, Lock } from "lucide-react";
-import { focusSectors, pitchContacts, pitchDates, pitchFees } from "@/data/pitch-arena";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { CircleAlert, CircleCheck, FileText, LoaderCircle, Lock, Upload, X } from "lucide-react";
+import { deckAreas, focusSectors, pitchContacts, pitchDates, pitchFees } from "@/data/pitch-arena";
 import {
   cacStatuses,
+  deckFieldName,
+  deckFileProblem,
+  parseDeck,
   emptyPitchApplication,
   isPitchOpen,
   pitchApplicationSchema,
@@ -18,6 +21,8 @@ import { Honeypot, SelectField, TextAreaField, TextField } from "@/components/fo
 import { useSubmissionForm } from "@/components/forms/useSubmissionForm";
 import { useHydrated } from "@/components/hooks/useHydrated";
 import { PrivacyNotice } from "@/components/legal/PrivacyNotice";
+import { TermsConsent } from "@/components/legal/TermsConsent";
+import { cn } from "@/lib/utils";
 import { sendForm } from "@/lib/outgoing";
 
 const noopSubscribe = () => () => {};
@@ -70,6 +75,122 @@ function Commitment({
       </div>
       {error && (
         <p id={`f-${name}-error`} className="mt-1.5 pl-8 text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Reads a chosen file as base64 (no data: prefix). */
+function readBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * The pitch deck: one PDF up to 5 MB. Stored in the form as a JSON string
+ * (src/lib/pitch-form.ts parseDeck). Checks type and size before reading,
+ * so a 40 MB file is refused at once instead of freezing the page.
+ */
+function DeckUpload({
+  value,
+  error,
+  onChange,
+  onError,
+}: {
+  value: string;
+  error?: string;
+  onChange: (name: string, value: string) => void;
+  onError: (message: string) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const deck = parseDeck(value);
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    const problem = deckFileProblem(file);
+    if (problem) {
+      onError(problem);
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
+    setReading(true);
+    try {
+      const data = await readBase64(file);
+      onChange("deck", JSON.stringify({ name: file.name, type: "application/pdf", size: file.size, data }));
+    } catch {
+      onError("We could not read that file. Please try again.");
+    } finally {
+      setReading(false);
+    }
+  };
+
+  return (
+    <div data-testid="deck-upload">
+      <p className="mb-2 text-sm font-semibold text-navy-950">
+        Pitch deck <span className="font-normal text-muted">(PDF, max 5 MB)</span>
+        <span className="text-gold-ink" aria-hidden="true">
+          {" "}
+          *
+        </span>
+      </p>
+      {deck ? (
+        <div className="flex items-center gap-3 rounded-xl border border-line bg-ivory px-4 py-3">
+          <FileText aria-hidden="true" className="size-5 text-gold-ink" />
+          <span className="min-w-0 flex-1 truncate text-sm text-navy-950" data-testid="deck-name">
+            {deck.name}
+          </span>
+          <span className="text-xs text-muted">{Math.ceil(deck.size / 1024)} KB</span>
+          <button
+            type="button"
+            onClick={() => {
+              onChange("deck", "");
+              if (inputRef.current) inputRef.current.value = "";
+            }}
+            className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-white hover:text-navy-950"
+          >
+            <X aria-hidden="true" className="size-4" />
+            <span className="sr-only">Remove the deck</span>
+          </button>
+        </div>
+      ) : (
+        <label
+          htmlFor="f-deck"
+          className={cn(
+            "flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-6 text-sm font-semibold text-navy-950 hover:border-gold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-navy-700/30",
+            error ? "border-red-600" : "border-navy-950/25",
+          )}
+        >
+          {reading ? (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-gold-ink" />
+          ) : (
+            <Upload aria-hidden="true" className="size-4 text-gold-ink" />
+          )}
+          {reading ? "Reading your deck…" : "Choose your deck (PDF)"}
+          <input
+            ref={inputRef}
+            id="f-deck"
+            name="deck"
+            type="file"
+            accept="application/pdf,.pdf"
+            className="sr-only"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "f-deck-error" : "f-deck-hint"}
+            onChange={(e) => pick(e.target.files?.[0])}
+          />
+        </label>
+      )}
+      <p id="f-deck-hint" className="mt-1.5 text-sm text-muted">
+        Export it from PowerPoint, Keynote or Google Slides as a PDF. It must cover the five areas below.
+      </p>
+      {error && (
+        <p id="f-deck-error" className="mt-1.5 text-sm font-medium text-red-700">
           {error}
         </p>
       )}
@@ -420,6 +541,24 @@ function OpenForm() {
           error={e.videoUrl}
           {...field}
         />
+        <DeckUpload
+          value={v.deck}
+          error={e.deck}
+          onChange={form.setField}
+          onError={(message) => form.setErrors((old) => ({ ...old, deck: message }))}
+        />
+        <fieldset className="space-y-4 rounded-2xl bg-ivory p-5" data-testid="deck-areas">
+          <legend className="sr-only">What your deck covers</legend>
+          <p className="text-sm font-semibold text-navy-950">Our deck covers all five areas:</p>
+          {deckAreas.map((a) => {
+            const name = deckFieldName(a.key);
+            return (
+              <Commitment key={a.key} name={name} checked={v[name] === "yes"} error={e[name]} {...field}>
+                <strong className="font-semibold text-navy-950">{a.label}.</strong> {a.detail}
+              </Commitment>
+            );
+          })}
+        </fieldset>
         <div className="space-y-4 rounded-2xl bg-ivory p-5">
           <Commitment
             name="attendInPerson"
@@ -445,6 +584,8 @@ function OpenForm() {
           </Commitment>
         </div>
       </fieldset>
+
+      <TermsConsent className="mt-10" checked={v.acceptTerms === "yes"} error={e.acceptTerms} {...field} />
 
       <Honeypot value={v.website} onChange={(val) => form.setField("website", val)} />
 

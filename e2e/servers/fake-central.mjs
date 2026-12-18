@@ -45,6 +45,36 @@ const UNIVERSITY_SLUGS = [
   "nile",
   "baze",
 ];
+const DASHBOARD_POSTS = [
+  {
+    slug: "talent-fund-portal-reopens",
+    title: "Talent Fund portal reopens for fresh applicants",
+    summary: "Written in the dashboard: the portal opens again in January.",
+    tag: "Talent Fund",
+    publishedAt: "2026-12-15T10:00:00+01:00",
+    body: [
+      "The Talent Fund portal opens again for fresh applicants.",
+      "<b>Typed tags stay as text</b> and are never turned into HTML.",
+    ],
+    cta: { label: "Read about the Talent Fund", href: "/talentnigeria20" },
+  },
+  {
+    slug: "startup-pitch-arena-applications-open",
+    title: "Dashboard copy of a built-in post",
+    summary: "The built-in post with this slug must win.",
+    tag: "Pitch Arena",
+    publishedAt: "2026-12-16T10:00:00+01:00",
+    body: ["Should never show."],
+    cta: null,
+  },
+  {
+    slug: "broken-item",
+    title: 5,
+    summary: "",
+    tag: "Announcement",
+    publishedAt: "2026-12-14T10:00:00+01:00",
+  },
+];
 function remember(body) {
   last.set(body.form, body);
   if (typeof body.email === "string") last.set(`${body.form}|${body.email.trim().toLowerCase()}`, body);
@@ -133,6 +163,46 @@ createServer((req, res) => {
       },
       origin,
     );
+  }
+  // Blog posts published in the dashboard (central-backend contracts/posts.v1.md).
+  // One good post, one reusing a built-in slug (the site must keep its own),
+  // one malformed item (the site must drop it). Any other slug is a 404, as a
+  // draft or scheduled post is.
+  if (url.pathname === "/api/v1/posts" || url.pathname.startsWith("/api/v1/posts/")) {
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {
+        "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : "",
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "Accept, X-Site-Key",
+      });
+      return res.end();
+    }
+    if (req.headers["x-site-key"] !== KEY)
+      return send(res, 401, { ok: false, error: "Missing or invalid site key." }, origin);
+    if (!ORIGINS.includes(origin))
+      return send(res, 403, { ok: false, error: "This origin is not allowed for this site." }, origin);
+    if (url.pathname === "/api/v1/posts") {
+      return send(
+        res,
+        200,
+        {
+          ok: true,
+          posts: DASHBOARD_POSTS.map((p) => ({
+            slug: p.slug,
+            title: p.title,
+            summary: p.summary,
+            tag: p.tag,
+            publishedAt: p.publishedAt,
+          })),
+        },
+        origin,
+      );
+    }
+    const slug = decodeURIComponent(url.pathname.slice("/api/v1/posts/".length));
+    const post = DASHBOARD_POSTS.find((p) => p.slug === slug && typeof p.title === "string");
+    return post
+      ? send(res, 200, { ok: true, post }, origin)
+      : send(res, 404, { ok: false, error: "Post not found." }, origin);
   }
   if (url.pathname !== "/api/v1/submissions")
     return send(res, 404, { ok: false, error: "Not found." }, origin);

@@ -10,6 +10,7 @@ import { CopyLink } from "@/components/talent/CopyLink";
 import { UniversityConfirmForm } from "@/components/talent/UniversityConfirmForm";
 import { UniversityLiveStatus } from "@/components/talent/UniversityStats";
 import { Container } from "@/components/ui/Container";
+import { INTAKE } from "@/lib/talent-form";
 
 /** One page per invited university, built at export time. Unlisted (see ../page.tsx). */
 export const dynamicParams = false;
@@ -50,8 +51,9 @@ export default async function UniversityPage({ params }: { params: Promise<{ slu
                 Share with your students
               </h2>
               <p className="mt-3 text-mist">
-                Students who apply through this link are counted for {u.short}. The form takes about 4 minutes
-                and closes on {t.deadline} (extended from {t.extension.previousDeadline}).
+                {(INTAKE.universities as readonly string[]).includes(u.slug)
+                  ? `Students who apply through this link are counted for ${u.short}. The ${INTAKE.year} intake opens on ${t.portalOpens} and closes on ${t.deadline}; the form takes about 4 minutes.`
+                  : `The ${INTAKE.year} intake (${t.portalOpens} to ${t.deadline}) takes university referrals from FUNAAB only. Your students can still apply as open applicants through this link.`}
               </p>
               <div className="mt-6">
                 <CopyLink url={link} label={`Talent Fund application link for ${u.short} students`} />

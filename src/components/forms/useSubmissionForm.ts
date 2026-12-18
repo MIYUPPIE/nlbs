@@ -74,8 +74,13 @@ export function useSubmissionForm<S extends z.ZodType<Record<string, unknown>>>(
    * Validates every field without sending (for multi-step forms): marks all
    * touched, shows errors, focuses the first invalid field. True when valid.
    */
-  const validate = (): boolean => {
-    const errs = fieldErrorsFor(values);
+  const validate = (later: Readonly<Record<string, string>> = {}): boolean => {
+    // `later`: fields answered on a later step (e.g. the Terms & Conditions box on the payment step),
+    // with a passing stand-in value. The stand-in matters: zod skips object-level checks
+    // (superRefine) when any field fails, so leaving the field empty would hide those errors.
+    const errs = Object.fromEntries(
+      Object.entries(fieldErrorsFor({ ...values, ...later })).filter(([k]) => !(k in later)),
+    );
     setTouched(Object.fromEntries(Object.keys(values).map((k) => [k, true])));
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
@@ -138,6 +143,8 @@ export function useSubmissionForm<S extends z.ZodType<Record<string, unknown>>>(
     formRef,
     setField,
     setFields,
+    /** Sets an error the schema cannot see (e.g. a file refused before it is read). */
+    setErrors,
     blurField,
     validate,
     onSubmit,

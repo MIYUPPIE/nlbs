@@ -148,9 +148,10 @@ describe("every Register button follows the switch", () => {
 });
 
 describe("talent fund application", () => {
-  it("stays closed after 10 November 2026 (Lagos)", () => {
-    expect(applicationWindow(Date.parse("2026-11-20T09:00:00+01:00"))).toBe("closed");
-    expect(applicationWindow(Date.parse("2027-01-01T00:00:00+01:00"))).toBe("closed");
+  it("after the 2026 intake closed, waits for the 2027 intake (1 to 31 January 2027, Lagos)", () => {
+    expect(applicationWindow(Date.parse("2026-11-20T09:00:00+01:00"))).toBe("upcoming");
+    expect(applicationWindow(Date.parse("2027-01-01T00:00:00+01:00"))).toBe("open");
+    expect(applicationWindow(Date.parse("2027-02-01T00:00:00+01:00"))).toBe("closed");
   });
 });
 

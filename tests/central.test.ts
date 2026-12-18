@@ -5,6 +5,7 @@
  * fixtures (../central-backend/contracts/fixtures), so the two repos cannot
  * drift apart silently.
  */
+import { TERMS_VERSION } from "@/lib/terms";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -64,6 +65,7 @@ describe("submitToCentral", () => {
     expect(init.headers).toMatchObject({ "X-Site-Key": "pk_test_123", "Content-Type": "application/json" });
     expect(JSON.parse(String(init.body))).toEqual({
       privacyVersion: PRIVACY_VERSION,
+      termsVersion: TERMS_VERSION,
       fullName: "Ada",
       website: "",
       form: "registration",
@@ -139,7 +141,16 @@ describe("submitToCentral", () => {
 describe("contract with the central backend", () => {
   const FIXTURES = join(__dirname, "..", "..", "central-backend", "contracts", "fixtures");
   const hasBackend = existsSync(FIXTURES);
-  const ENVELOPE = ["kind", "form", "reference", "submittedAt", "event", "website", "privacyVersion"];
+  const ENVELOPE = [
+    "kind",
+    "form",
+    "reference",
+    "submittedAt",
+    "event",
+    "website",
+    "privacyVersion",
+    "termsVersion",
+  ];
   const fixtureKeys = (name: string) =>
     Object.keys(JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), "utf8")))
       .filter((k) => !ENVELOPE.includes(k))
@@ -192,6 +203,7 @@ describe("contract with the central backend", () => {
       callAvailability: "",
       passHolders: "",
       acknowledge: "yes",
+      acceptTerms: "yes",
       website: "",
     };
     expect(sentKeys("sponsor", sponsor)).toEqual(fixtureKeys("nlbs-sponsor"));

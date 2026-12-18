@@ -109,9 +109,16 @@ test.describe("university index", () => {
 
 test.describe("student link", () => {
   test("a university's link preselects it on the application form", async ({ page }) => {
-    await page.goto("/talentnigeria20/?university=unilag");
+    await page.goto("/talentnigeria20/?university=funaab");
     await expect(page.getByLabel(/6\. Who referred you/)).toHaveValue("University");
-    await expect(page.getByLabel(/Which university/)).toHaveValue("unilag");
+    await expect(page.getByLabel(/Which university/)).toHaveValue("funaab");
+  });
+
+  test("a university outside the 2027 intake does not prefill the form", async ({ page }) => {
+    await page.goto("/talentnigeria20");
+    await page.evaluate(() => localStorage.clear());
+    await page.goto("/talentnigeria20/?university=unilag");
+    await expect(page.getByLabel(/6\. Who referred you/)).toHaveValue("");
   });
 
   test("an unknown university in the link is ignored", async ({ page }) => {
@@ -121,13 +128,16 @@ test.describe("student link", () => {
     await expect(page.getByLabel(/6\. Who referred you/)).toHaveValue("");
   });
 
-  test("another university needs its name", async ({ page }) => {
+  test("the 2027 intake lists FUNAAB as the only university", async ({ page }) => {
     await page.goto("/talentnigeria20");
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await page.getByLabel(/6\. Who referred you/).selectOption("University");
-    await page.getByLabel(/Which university/).selectOption("other");
-    await expect(page.getByLabel(/Name of your university/)).toBeVisible();
+    const values = await page
+      .getByLabel(/Which university/)
+      .locator("option")
+      .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
+    expect(values).toEqual(["funaab"]);
   });
 });
 

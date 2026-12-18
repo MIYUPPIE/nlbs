@@ -1,5 +1,4 @@
 import { talent } from "@/data/content";
-import { shortlistPath } from "@/data/navigation";
 import { PageHero } from "@/components/layout/PageHero";
 import { CTASection } from "@/components/sections/CTASection";
 import { TalentApplicationSection } from "@/components/sections/TalentApplicationSection";
@@ -9,6 +8,9 @@ import { GoldButton } from "@/components/ui/GoldButton";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { pageMetadata } from "@/lib/metadata";
+import { FollowStrip } from "@/components/ui/SocialLinks";
+import { talentApplication } from "@/data/talent-application";
+import { shortlistPath } from "@/data/navigation";
 
 export const metadata = pageMetadata({
   title: "Talent & Skills Initiative",
@@ -20,7 +22,13 @@ export const metadata = pageMetadata({
 const ways = [
   {
     title: "Young professionals",
-    body: "Applications closed on 10 November 2026. The final shortlist is out: find your name, confirm your details and join the shortlisted applicants' WhatsApp group.",
+    body: `${talentApplication.intake.title}. ${talentApplication.intake.who} ${talentApplication.intake.carriedForward}`,
+    href: talentApplication.portal,
+    cta: "Go to the application form",
+  },
+  {
+    title: "2026 shortlisted applicants",
+    body: "Applied in 2026 and shortlisted? Find your name, confirm your details and join the shortlisted applicants' WhatsApp group.",
     href: shortlistPath,
     cta: "Check the shortlist",
   },
@@ -50,7 +58,7 @@ export default function TalentPage() {
             title="Two ways to take part"
             lead="Apply through the Talent Fund portal, or bring your organisation in as an employer or training partner."
           />
-          <ul role="list" className="mt-12 grid gap-5 md:grid-cols-2">
+          <ul role="list" className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {ways.map((w) => (
               <li
                 key={w.title}
@@ -68,6 +76,7 @@ export default function TalentPage() {
         </Container>
       </Section>
       <CTASection />
+      <FollowStrip />
     </>
   );
 }

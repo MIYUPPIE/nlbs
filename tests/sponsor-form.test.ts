@@ -22,6 +22,7 @@ const valid = {
   callAvailability: "Weekdays after 2 PM",
   passHolders: "Ada Obi, ada@example.com\nTunde Bello; tunde@example.com",
   acknowledge: "yes",
+  acceptTerms: "yes",
   website: "",
 };
 

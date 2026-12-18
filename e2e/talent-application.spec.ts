@@ -9,7 +9,8 @@ async function fillStep1(page: Page, overrides: { age?: string } = {}) {
   await page.getByLabel(/4\. State of Residence/).selectOption("Lagos");
   await page.getByText(overrides.age ?? "18-24", { exact: true }).click();
   await page.getByLabel(/6\. Who referred you/).selectOption("University");
-  await page.getByLabel(/Which university/).selectOption("unilag");
+  // FUNAAB is the only university in the 2027 intake, so it is set for the applicant.
+  await expect(page.getByLabel(/Which university/)).toHaveValue("funaab");
 }
 
 async function fillCommon(page: Page) {
@@ -25,6 +26,7 @@ async function fillCommon(page: Page) {
     .getByLabel(/Q8\./)
     .fill("I teach myself every night and I finish what I start. Give me the tools and I will build.");
   await page.getByLabel(/I confirm my answers are true/).check();
+  await page.getByLabel(/I have read and agree to the/).check();
 }
 
 test.describe("talent fund application", () => {
@@ -47,35 +49,33 @@ test.describe("talent fund application", () => {
     await expect(page.getByText(/^N2-[A-Z2-9]{4}-[A-Z2-9]{4}$/)).toBeVisible();
   });
 
-  test("shows the deadline extension notice and the new deadline", async ({ page }) => {
-    const notice = page.getByTestId("deadline-extension");
-    await expect(notice).toContainText("Application deadline extended to 10 November 2026");
-    await expect(notice).toContainText("from 30 October to 10 November 2026");
-    await expect(page.getByRole("complementary", { name: "Key dates" })).toContainText("10 November 2026");
+  test("shows the 2027 intake notice and dates", async ({ page }) => {
+    const notice = page.getByTestId("talent-intake");
+    await expect(notice).toContainText("1 to 31 January 2027");
+    await expect(page.getByRole("complementary", { name: "Key dates" })).toContainText("31 January 2027");
   });
 
-  test("NYSC referral asks for the call-up number and state code before moving on", async ({ page }) => {
-    await fillStep1(page);
+  test("the 2027 intake offers FUNAAB, NITDA, BOI and open applicants, not NYSC", async ({ page }) => {
+    const referral = page.getByLabel(/6\. Who referred you/);
+    const values = await referral
+      .locator("option")
+      .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
+    expect(values).toEqual(["University", "NITDA", "BOI", "Open Application"]);
     await expect(page.getByLabel(/NYSC call-up number/)).toHaveCount(0);
-    await page.getByLabel(/6\. Who referred you/).selectOption("NYSC");
+  });
+
+  test("submission without accepting the Terms & Conditions is refused", async ({ page }) => {
+    await fillStep1(page);
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByText("Enter your NYSC call-up number.")).toBeVisible();
-    await expect(page.getByText("Enter your NYSC state code.")).toBeVisible();
-    await page.getByLabel(/NYSC call-up number/).fill("NYSC/UNILAG/2024/123456");
-    await page.getByLabel(/NYSC state code/).fill("Lagos");
-    await page.getByRole("button", { name: "Continue" }).click();
-    await expect(
-      page.getByText(/as shown on your NYSC ID card, e\.g\. LA\/24A\/1234/i).first(),
-    ).toBeVisible();
-    await page.getByLabel(/NYSC state code/).fill("la/24a/1234");
-    await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByRole("heading", { name: /Section 2/ })).toBeFocused();
     await page.getByText("I want 12-week free training in tech").click();
     await page.getByRole("button", { name: "Continue" }).click();
     await fillCommon(page);
+    await page.getByLabel(/I have read and agree to the/).uncheck();
     await page.getByLabel(/Which skill do you want/).selectOption("Data Analytics");
+    await expect(page.getByTestId("terms-link")).toHaveAttribute("href", /\/terms/);
     await page.getByRole("button", { name: "Submit application" }).click();
-    await expect(page.getByRole("heading", { name: "Application received" })).toBeVisible();
+    await expect(page.getByText(/agree to the Terms & Conditions/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Application received" })).toHaveCount(0);
   });
 
   test("regression: arriving at section 3 shows no errors before the applicant answers", async ({ page }) => {

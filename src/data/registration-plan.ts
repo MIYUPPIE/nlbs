@@ -158,7 +158,9 @@ export const classPayment = {
   provider: "Paystack",
   confirmed:
     "Your seat is confirmed once you are vetted: your class, seat number and entry QR code arrive by email.",
-  refunds: "Seats are not refundable, but you can transfer yours to a colleague before the summit.",
+  /** Short form of section 3 of the NLBS 2027 Terms & Conditions (convener, 18 Dec 2026). */
+  refunds:
+    "Cancel in writing only. No refund for no-shows or cancellations within 7 days of the summit. You can transfer your seat to a colleague up to 7 days before, with Secretariat approval.",
   basicFull: "Basic Entry Level (subsidised for youths) is full.",
 };
 

@@ -47,6 +47,7 @@ test.describe("unlisted sponsor form", () => {
     await page.getByLabel(/Phone number/).fill("+234 801 234 5678");
     await page.getByLabel(/Names and emails/).fill("Ada Obi, ada@example.com");
     await page.getByLabel(/does not reserve a slot/).check();
+    await page.getByLabel(/I have read and agree to the/).check();
     await page.getByRole("button", { name: "Request this package" }).click();
 
     const heading = page.getByRole("heading", { name: "Package request received" });
@@ -60,6 +61,7 @@ test.describe("unlisted sponsor form", () => {
       tier: "Gold",
       passHolders: [{ name: "Ada Obi", email: "ada@example.com" }],
       passAllowance: 6,
+      acceptTerms: true,
     });
     expect(sent.acknowledge).toBeUndefined();
   });

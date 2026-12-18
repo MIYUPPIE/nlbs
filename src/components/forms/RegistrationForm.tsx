@@ -23,6 +23,7 @@ import { sendForm } from "@/lib/outgoing";
 import { useQueryPrefill } from "@/components/hooks/useQueryPrefill";
 import { useHydrated } from "@/components/hooks/useHydrated";
 import { PrivacyNotice } from "@/components/legal/PrivacyNotice";
+import { TermsConsent } from "@/components/legal/TermsConsent";
 import { BookOffer } from "@/components/forms/BookOffer";
 import { closesAtMs, registrationClosure } from "@/lib/registration-window";
 
@@ -55,6 +56,7 @@ const emptyValues = {
   nominatedBy: "",
   accessNeeds: "",
   accessNeedsConsent: "",
+  acceptTerms: "",
   tier: "",
   website: "",
 };
@@ -107,7 +109,9 @@ export function RegistrationForm() {
   const [step, setStep] = useState<"details" | "payment">("details");
   // The backend refused a detail (e.g. a taken email): show step 1 again so they can fix it.
   const view =
-    step === "payment" && !(form.status === "error" && Object.values(form.errors).some(Boolean))
+    // The Terms & Conditions box is on the payment step, so its own error keeps that step open.
+    step === "payment" &&
+    !(form.status === "error" && Object.entries(form.errors).some(([k, msg]) => msg && k !== "acceptTerms"))
       ? "payment"
       : "details";
   const stepRef = useRef<HTMLHeadingElement>(null);
@@ -235,7 +239,7 @@ export function RegistrationForm() {
       onSubmit={(e) => {
         if (view === "payment") return form.onSubmit(e);
         e.preventDefault();
-        if (form.validate()) goTo("payment");
+        if (form.validate({ acceptTerms: "yes" })) goTo("payment");
       }}
       aria-describedby="registration-note"
       className="relative rounded-3xl border border-line bg-white p-6 sm:p-10"
@@ -503,8 +507,8 @@ export function RegistrationForm() {
               </p>
               <p className="mt-1 text-xs text-mist" data-testid="refund-rule">
                 {classPayment.refunds}{" "}
-                <Link href="/terms#registration" className="underline">
-                  Terms
+                <Link href="/terms#cancellation" className="underline">
+                  Terms, section 3
                 </Link>
               </p>
             </div>
@@ -518,6 +522,13 @@ export function RegistrationForm() {
               )}
             </div>
           </div>
+          <TermsConsent
+            className="mt-6"
+            checked={form.values.acceptTerms === "yes"}
+            error={form.errors.acceptTerms}
+            onChange={form.setField}
+            onBlur={form.blurField}
+          />
         </div>
       )}
 

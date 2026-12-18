@@ -34,10 +34,14 @@ export const prepare: Record<CentralForm, (values: unknown) => Prepared> = {
     const r = registrationSchema.safeParse(values);
     if (!r.success) return invalid();
     // Explicit consent travels as a boolean, and only counts when there are needs to consent to.
-    const { accessNeedsConsent, ...fields } = r.data;
+    const { accessNeedsConsent, acceptTerms, ...fields } = r.data;
     return {
       ok: true,
-      fields: { ...fields, accessNeedsConsent: fields.accessNeeds !== "" && accessNeedsConsent === "yes" },
+      fields: {
+        ...fields,
+        accessNeedsConsent: fields.accessNeeds !== "" && accessNeedsConsent === "yes",
+        acceptTerms: acceptTerms === "yes",
+      },
     };
   },
 
@@ -49,12 +53,13 @@ export const prepare: Record<CentralForm, (values: unknown) => Prepared> = {
   sponsor(values) {
     const r = sponsorFormSchema.safeParse(values);
     if (!r.success) return invalid();
-    const { acknowledge: _ack, passHolders, ...fields } = r.data;
+    const { acknowledge: _ack, acceptTerms, passHolders, ...fields } = r.data;
     void _ack;
     return {
       ok: true,
       fields: {
         ...fields,
+        acceptTerms: acceptTerms === "yes",
         passHolders: parsePassHolders(passHolders).holders,
         passAllowance: passLimit(fields.track, fields.tier),
       },

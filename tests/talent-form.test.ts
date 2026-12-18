@@ -17,6 +17,12 @@ import {
   talentApplicationSchema,
   type TalentApplication,
   WINDOW,
+  conditionalErrors,
+  INTAKE,
+  INTAKE_REFERRAL_ERROR,
+  INTAKE_REFERRAL_OPTIONS,
+  INTAKE_UNIVERSITY_ERROR,
+  universityFromQuery,
 } from "@/lib/talent-form";
 import { prepare } from "@/lib/outgoing";
 
@@ -29,7 +35,7 @@ export const validSkills = {
   state: "Lagos",
   ageBand: "18-24",
   referral: "University",
-  university: "unilag",
+  university: "funaab",
   referralPartner: "",
   track: "Skills",
   skillLevel: "Beginner - I am learning",
@@ -48,6 +54,7 @@ export const validSkills = {
   pitch:
     "I teach myself every night after work and I finish what I start. Give me the tools and I will build solutions.",
   consent: true,
+  acceptTerms: true,
   website: "",
 };
 
@@ -104,6 +111,7 @@ describe("talentApplicationSchema", () => {
       "devices",
       "pitch",
       "consent",
+      "acceptTerms",
     ])
       expect(e[f], f).toBeTruthy();
   });
@@ -196,7 +204,8 @@ describe("screen (PDF scoring rubric)", () => {
   });
 
   it("adds 15 for a partner referral and flags it for verification", () => {
-    const s = screen(parse({ ...validSkills, referral: "Platinum Partner", referralPartner: "Acme" }));
+    // Not open to browsers in the 2027 intake, but staff-keyed entries are still scored by the rubric.
+    const s = screen({ ...parse(validSkills), referral: "Platinum Partner", referralPartner: "Acme" });
     expect(s.autoPoints).toBe(60);
     expect(s.flags).toContain("partner_referral_unverified");
     expect(s.bandRange.ifReviewScoresZero).toBe("Waitlist");
@@ -283,26 +292,29 @@ describe("NYSC referral", () => {
     expect(e.nyscStateCode).toMatch(/LA\/24A\/1234/);
   });
 
-  it("accepts valid codes", () => {
+  it("accepts valid codes, but the 2027 intake refuses NYSC itself", () => {
     expect(
       errs({ ...nysc, nyscCallUpNumber: "NYSC/UNILAG/2024/123456", nyscStateCode: "LA/24A/1234" }),
-    ).toEqual({});
+    ).toEqual({ referral: INTAKE_REFERRAL_ERROR });
   });
 
   it("does not ask other referrals for NYSC codes", () => {
     expect(errs(validSkills).nyscStateCode).toBeUndefined();
   });
 
-  it("sends normalised codes for NYSC and blanks them for anyone else", () => {
-    const sent = prepare.talent({
-      ...nysc,
+  it("normalises codes for NYSC, never sends NYSC in the 2027 intake, and blanks them for anyone else", () => {
+    const stripped = stripOtherTracks({
+      ...parse(validSkills),
+      referral: "NYSC",
+      university: "",
       nyscCallUpNumber: "nysc/unilag/2024/123456",
       nyscStateCode: "la/24a/1234",
     });
-    expect(sent.ok).toBe(true);
-    if (!sent.ok) return;
-    expect(sent.fields.nyscCallUpNumber).toBe("NYSC/UNILAG/2024/123456");
-    expect(sent.fields.nyscStateCode).toBe("LA/24A/1234");
+    expect(stripped.nyscCallUpNumber).toBe("NYSC/UNILAG/2024/123456");
+    expect(stripped.nyscStateCode).toBe("LA/24A/1234");
+    expect(
+      prepare.talent({ ...nysc, nyscCallUpNumber: "NYSC/UNILAG/2024/1", nyscStateCode: "LA/24A/1" }).ok,
+    ).toBe(false);
 
     const other = prepare.talent({
       ...validSkills,
@@ -324,22 +336,24 @@ describe("stripOtherTracks", () => {
   });
 });
 
-describe("applicationWindow (1 Oct to 10 Nov 2026, Lagos; extended from 30 Oct)", () => {
+describe("applicationWindow (2027 intake: 1 to 31 Jan 2027, Lagos, no extension)", () => {
   it.each([
-    ["2026-09-30T22:59:59Z", "upcoming"],
-    ["2026-09-30T23:00:00Z", "open"], // 00:00 WAT 1 Oct
-    ["2026-10-30T23:00:00Z", "open"], // 00:00 WAT 31 Oct: the old deadline no longer closes it
-    ["2026-11-10T22:59:59Z", "open"], // 23:59:59 WAT 10 Nov
-    ["2026-11-10T23:00:00Z", "closed"],
+    ["2026-12-31T22:59:59Z", "upcoming"], // 23:59:59 WAT 31 Dec 2026
+    ["2026-12-31T23:00:00Z", "open"], // 00:00 WAT 1 Jan 2027
+    ["2027-01-31T22:59:59Z", "open"], // 23:59:59 WAT 31 Jan
+    ["2027-01-31T23:00:00Z", "closed"], // 00:00 WAT 1 Feb
+    ["2026-12-18T12:00:00Z", "upcoming"], // the day the reopening was announced
   ])("%s → %s", (iso, status) => expect(applicationWindow(Date.parse(iso))).toBe(status));
 
-  it("the published deadline is the window's last day", () => {
+  it("the published dates are the window's first and last day, and say who can apply", () => {
     expect(talentApplication.deadlineIso).toBe(WINDOW.closesIso);
-    expect(talentApplication.deadline).toBe("10 November 2026");
-    expect(talentApplication.extension.body).toContain(
-      talentApplication.extension.previousDeadline.replace(" 2026", ""),
-    );
-    expect(talentApplication.extension.body).toContain(talentApplication.deadline);
+    expect(talentApplication.deadline).toBe("31 January 2027");
+    expect(talentApplication.portalOpens).toBe("1 January 2027");
+    expect(talentApplication.intake.body).toContain("1st January 2027");
+    expect(talentApplication.intake.body).toContain("31st January 2027");
+    expect(talentApplication.intake.who).toMatch(/FUNAAB, NITDA or BOI/);
+    expect(talentApplication.intake.who).toMatch(/NYSC referrals are not part of this intake/);
+    expect(talentApplication.intake.carriedForward).toContain("do NOT need to apply again");
   });
 
   const BACKEND_CONFIG = join(
@@ -364,7 +378,61 @@ describe("applicationWindow (1 Oct to 10 Nov 2026, Lagos; extended from 30 Oct)"
 
   it("honours the override", () => {
     expect(applicationWindow(Date.parse("2026-01-01T00:00:00Z"), "open")).toBe("open");
-    expect(applicationWindow(Date.parse("2026-10-10T00:00:00Z"), "closed")).toBe("closed");
+    expect(applicationWindow(Date.parse("2027-01-10T00:00:00Z"), "closed")).toBe("closed");
+  });
+});
+
+describe("2027 intake referrals (convener, 18 Dec 2026: no NYSC; FUNAAB, NITDA, BOI, open)", () => {
+  const base = { ...validSkills };
+  it("accepts FUNAAB, NITDA, BOI and open applicants", () => {
+    for (const r of [
+      { referral: "University", university: "funaab" },
+      { referral: "NITDA" },
+      { referral: "BOI" },
+      { referral: "Open Application" },
+    ]) {
+      expect(talentApplicationSchema.safeParse({ ...base, ...r }).success, JSON.stringify(r)).toBe(true);
+    }
+  });
+
+  it("refuses NYSC, Platinum Partner and any other university", () => {
+    expect(conditionalErrors({ ...base, referral: "NYSC" }).referral).toBe(INTAKE_REFERRAL_ERROR);
+    expect(
+      conditionalErrors({ ...base, referral: "Platinum Partner", referralPartner: "Acme" }).referral,
+    ).toBe(INTAKE_REFERRAL_ERROR);
+    expect(conditionalErrors({ ...base, referral: "University", university: "unilag" }).university).toBe(
+      INTAKE_UNIVERSITY_ERROR,
+    );
+    expect(
+      conditionalErrors({ ...base, referral: "University", university: "other", universityOther: "X" })
+        .university,
+    ).toBe(INTAKE_UNIVERSITY_ERROR);
+  });
+
+  it("offers exactly the intake's referrals, naming FUNAAB", () => {
+    expect(INTAKE_REFERRAL_OPTIONS.map((o) => o.value)).toEqual([...INTAKE.referrals]);
+    expect(INTAKE_REFERRAL_OPTIONS[0].label).toContain("FUNAAB");
+    expect(INTAKE_REFERRAL_OPTIONS.some((o) => /NYSC/.test(o.label))).toBe(false);
+  });
+
+  it("only a FUNAAB link prefills the university", () => {
+    expect(universityFromQuery("funaab")).toBe("funaab");
+    expect(universityFromQuery("unilag")).toBeNull();
+  });
+
+  const BACKEND = join(__dirname, "..", "..", "central-backend", "services", "api", "config", "central.php");
+  it.skipIf(!existsSync(BACKEND))("matches the referrals the backend accepts from browsers", () => {
+    const php = readFileSync(BACKEND, "utf8");
+    expect(php).toContain(`'referrals' => [${INTAKE.referrals.map((r) => `'${r}'`).join(", ")}]`);
+    expect(php).toContain(`'universities' => [${INTAKE.universities.map((u) => `'${u}'`).join(", ")}]`);
+    expect(php).toContain(`'intake' => '${INTAKE.year}'`);
+  });
+
+  it("refuses an application without the Terms & Conditions", () => {
+    const { acceptTerms: _a, ...rest } = base as Record<string, unknown>;
+    void _a;
+    expect(talentApplicationSchema.safeParse(rest).success).toBe(false);
+    expect(talentApplicationSchema.safeParse({ ...base, acceptTerms: false }).success).toBe(false);
   });
 });
 

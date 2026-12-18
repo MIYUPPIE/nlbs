@@ -22,6 +22,7 @@ import { GoldButton } from "@/components/ui/GoldButton";
 import { pageMetadata } from "@/lib/metadata";
 import { registrationClosure as c, registrationOpen, summitCta } from "@/lib/registration-window";
 import { eventJsonLd } from "@/lib/site";
+import { FollowStrip } from "@/components/ui/SocialLinks";
 
 export const metadata = registrationOpen
   ? pageMetadata({
@@ -41,6 +42,7 @@ export default function RegisterPage() {
       <JsonLd data={eventJsonLd()} />
       {registrationOpen ? <OpenRegistration /> : <ClosedRegistration />}
       <ArrivalSection />
+      <FollowStrip />
     </>
   );
 }

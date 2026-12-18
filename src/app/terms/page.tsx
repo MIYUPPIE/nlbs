@@ -2,9 +2,9 @@ import { LegalDocument } from "@/components/legal/LegalDocument";
 import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
-  title: "Terms of Sale and Use",
+  title: "Terms & Conditions",
   description:
-    "Terms for buying a Nigeria 2.0 seat (no refunds, transferable to a colleague), using the website and applying to the Talent Fund.",
+    "NLBS 2027 Terms & Conditions for all summit activities: delegate registration, cancellation and refunds, sponsorship, the Talent Fund, the Startup Pitch Arena, exhibition, networking and data protection.",
   path: "/terms",
 });
 

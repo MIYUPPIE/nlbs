@@ -11,6 +11,7 @@ import { useSubmissionForm } from "@/components/forms/useSubmissionForm";
 import { sendForm } from "@/lib/outgoing";
 import { useHydrated } from "@/components/hooks/useHydrated";
 import { PrivacyNotice } from "@/components/legal/PrivacyNotice";
+import { TermsConsent } from "@/components/legal/TermsConsent";
 
 export function SponsorForm() {
   const { formRef, ...form } = useSubmissionForm(
@@ -32,6 +33,7 @@ export function SponsorForm() {
       callAvailability: "",
       passHolders: "",
       acknowledge: "",
+      acceptTerms: "",
       website: "",
     },
     (v) => sendForm("sponsor", v),
@@ -317,6 +319,14 @@ export function SponsorForm() {
           </p>
         )}
       </div>
+
+      <TermsConsent
+        className="mt-6"
+        checked={v.acceptTerms === "yes"}
+        error={form.errors.acceptTerms}
+        onChange={form.setField}
+        onBlur={form.blurField}
+      />
 
       <Honeypot value={v.website} onChange={(val) => form.setField("website", val)} />
 

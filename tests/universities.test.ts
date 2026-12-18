@@ -18,6 +18,7 @@ import {
   stripOtherTracks,
   talentApplicationSchema,
   universityFromQuery,
+  INTAKE_UNIVERSITY_ERROR,
 } from "@/lib/talent-form";
 import { universityFormSchema } from "@/lib/university-form";
 import sitemap from "@/app/sitemap";
@@ -84,7 +85,9 @@ describe("university list", () => {
     expect(studentLink("https://www.nlbs.com.ng", "unilag")).toBe(
       "https://www.nlbs.com.ng/talentnigeria20/?university=unilag",
     );
-    expect(universityFromQuery(" UNILAG ")).toBe("unilag");
+    // 2027 intake: only FUNAAB's link prefills; other links still open the form (as open applicants).
+    expect(universityFromQuery(" FUNAAB ")).toBe("funaab");
+    expect(universityFromQuery(" UNILAG ")).toBeNull();
     expect(universityFromQuery("hogwarts")).toBeNull();
   });
 });
@@ -93,10 +96,14 @@ describe("talent applicants referred by a university", () => {
   it("must name it, or name another university", () => {
     expect(conditionalErrors({ referral: "University" }).university).toBe("Select your university.");
     expect(conditionalErrors({ referral: "University", university: "fake" }).university).toBeDefined();
-    expect(conditionalErrors({ referral: "University", university: "other" }).universityOther).toBe(
-      "Which university?",
+    // 2027 intake: FUNAAB only (INTAKE.universities).
+    expect(conditionalErrors({ referral: "University", university: "other" }).university).toBe(
+      INTAKE_UNIVERSITY_ERROR,
     );
-    expect(conditionalErrors({ referral: "University", university: "unilag" })).toEqual({});
+    expect(conditionalErrors({ referral: "University", university: "unilag" }).university).toBe(
+      INTAKE_UNIVERSITY_ERROR,
+    );
+    expect(conditionalErrors({ referral: "University", university: "funaab" })).toEqual({});
     expect(conditionalErrors({ referral: "NITDA" })).toEqual({});
   });
 
@@ -107,10 +114,8 @@ describe("talent applicants referred by a university", () => {
       email: "ada@example.com",
       state: "Lagos",
       ageBand: "18-24",
-      referral: "NYSC",
-      nyscCallUpNumber: "NYSC/UNILAG/2024/123456",
-      nyscStateCode: "LA/24A/1234",
-      university: "unilag",
+      referral: "NITDA",
+      university: "funaab",
       universityOther: "x",
       track: "Skills",
       skillLevel: "Beginner - I am learning",
@@ -122,11 +127,12 @@ describe("talent applicants referred by a university", () => {
       devices: "I have laptop + internet",
       pitch: "I learn fast and finish what I start every time.",
       consent: true,
+      acceptTerms: true,
       website: "",
     });
     expect(stripOtherTracks(base)).toMatchObject({ university: "", universityOther: "" });
     expect(stripOtherTracks({ ...base, referral: "University" })).toMatchObject({
-      university: "unilag",
+      university: "funaab",
       universityOther: "",
     });
   });

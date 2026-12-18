@@ -1,5 +1,6 @@
 import type { Checkout, SubmissionResponse } from "@/lib/forms";
 import { PRIVACY_VERSION } from "@/lib/privacy";
+import { TERMS_VERSION } from "@/lib/terms";
 
 /**
  * Sends a form straight from the visitor's browser to the central backend
@@ -70,7 +71,8 @@ export async function submitToCentral(
         "X-Site-Key": config.siteKey,
       },
       // privacyVersion: the privacy policy shown to the visitor (stored as proof of notice).
-      body: JSON.stringify({ ...fields, form, privacyVersion: PRIVACY_VERSION }),
+      // termsVersion: the Terms & Conditions shown; stored with the acceptance on forms that require it.
+      body: JSON.stringify({ ...fields, form, privacyVersion: PRIVACY_VERSION, termsVersion: TERMS_VERSION }),
     });
   } catch {
     return { ok: false, error: "We could not reach the server. Check your connection and try again." };
@@ -201,6 +203,138 @@ export async function fetchClassAvailability(
       }
     }
     return out;
+  } catch {
+    return null;
+  }
+}
+
+// ---- Dashboard blog posts ---------------------------------------------------
+
+/**
+ * A post staff published in the dashboard (NLBS > Blog posts), read from
+ * GET /api/v1/posts and GET /api/v1/posts/{slug} (central-backend
+ * contracts/posts.v1.md). Plain text: `body` is paragraphs, rendered as text.
+ */
+export type DashboardPost = {
+  slug: string;
+  title: string;
+  summary: string;
+  tag: string;
+  /** ISO time from the backend (Lagos offset). */
+  publishedAt: string;
+  /** Lagos calendar date, YYYY-MM-DD. */
+  date: string;
+  /** "19 December 2026", like the built-in posts. */
+  dateDisplay: string;
+  body: string[];
+  cta?: { label: string; href: string };
+};
+
+export const POST_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** Same rule as the backend: https:// links, or a path on this site. Never javascript:, data: or //host. */
+export function isSafePostHref(href: unknown): href is string {
+  return (
+    typeof href === "string" &&
+    href.length <= 500 &&
+    /^(https:\/\/[^\s<>"'`\\]+|\/(?![/\\])[^\s<>"'`\\]*)$/.test(href)
+  );
+}
+
+const text = (v: unknown, max: number): v is string =>
+  typeof v === "string" && v.trim() !== "" && v.length <= max;
+
+/**
+ * One post from the API, checked field by field. Null when anything is
+ * missing or the wrong type, or when it is not live yet at `now`. A bad
+ * button link drops only the button.
+ */
+export function parseDashboardPost(raw: unknown, now: Date = new Date()): DashboardPost | null {
+  const p = raw as Record<string, unknown> | null;
+  if (!p || typeof p !== "object") return null;
+  if (typeof p.slug !== "string" || !POST_SLUG.test(p.slug) || p.slug.length > 120) return null;
+  if (!text(p.title, 140) || !text(p.summary, 300) || !text(p.tag, 40)) return null;
+  if (typeof p.publishedAt !== "string") return null;
+  const at = new Date(p.publishedAt);
+  if (Number.isNaN(at.getTime()) || at.getTime() > now.getTime()) return null;
+
+  let body: string[] = [];
+  if (p.body !== undefined) {
+    if (!Array.isArray(p.body) || !p.body.every((b) => typeof b === "string")) return null;
+    body = (p.body as string[]).map((b) => b.trim()).filter(Boolean);
+  }
+  const c = p.cta as { label?: unknown; href?: unknown } | null | undefined;
+  const cta = c && text(c.label, 60) && isSafePostHref(c.href) ? { label: c.label, href: c.href } : undefined;
+
+  return {
+    slug: p.slug,
+    title: p.title.trim(),
+    summary: p.summary.trim(),
+    tag: p.tag.trim(),
+    publishedAt: p.publishedAt,
+    date: new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(at),
+    dateDisplay: new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "Africa/Lagos",
+    }).format(at),
+    body,
+    ...(cta ? { cta } : {}),
+  };
+}
+
+/**
+ * Live dashboard posts, newest first. Null when the backend is not configured
+ * or cannot be reached: the blog then shows only its built-in posts.
+ */
+export async function fetchDashboardPosts(
+  config: CentralConfig | null = centralConfig(),
+  fetchImpl: typeof fetch = fetch,
+  now: Date = new Date(),
+): Promise<DashboardPost[] | null> {
+  if (!config) return null;
+  try {
+    const res = await fetchImpl(`${config.apiUrl}/api/v1/posts`, {
+      headers: { Accept: "application/json", "X-Site-Key": config.siteKey },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: unknown; posts?: unknown };
+    if (data.ok !== true || !Array.isArray(data.posts)) return null;
+    const out: DashboardPost[] = [];
+    for (const raw of data.posts) {
+      const p = parseDashboardPost(raw, now);
+      if (p && !out.some((o) => o.slug === p.slug)) out.push(p);
+    }
+    return out.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One live dashboard post with its paragraphs. "missing" for an unknown,
+ * draft or scheduled post (or a malformed answer); null when the backend is
+ * not configured or cannot be reached.
+ */
+export async function fetchDashboardPost(
+  slug: string,
+  config: CentralConfig | null = centralConfig(),
+  fetchImpl: typeof fetch = fetch,
+  now: Date = new Date(),
+): Promise<DashboardPost | "missing" | null> {
+  if (!POST_SLUG.test(slug) || slug.length > 120) return "missing";
+  if (!config) return null;
+  try {
+    const res = await fetchImpl(`${config.apiUrl}/api/v1/posts/${encodeURIComponent(slug)}`, {
+      headers: { Accept: "application/json", "X-Site-Key": config.siteKey },
+    });
+    if (res.status === 404) return "missing";
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: unknown; post?: unknown };
+    if (data.ok !== true) return "missing";
+    const p = parseDashboardPost(data.post, now);
+    return p && p.slug === slug && p.body.length > 0 ? p : "missing";
   } catch {
     return null;
   }

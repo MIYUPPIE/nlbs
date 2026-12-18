@@ -22,6 +22,7 @@ import { TalentSection } from "@/components/sections/TalentSection";
 import { TechnologySection } from "@/components/sections/TechnologySection";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { eventJsonLd } from "@/lib/site";
+import { FollowStrip } from "@/components/ui/SocialLinks";
 
 export default function HomePage() {
   return (
@@ -30,6 +31,7 @@ export default function HomePage() {
       <Hero />
       <RegistrationSection />
       <ShortlistSection />
+      <FollowStrip />
       <StatisticsSection />
       <AboutSection />
       <InTheRoomSection />

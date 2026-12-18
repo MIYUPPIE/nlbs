@@ -43,7 +43,7 @@ test.describe("privacy (NDPA)", () => {
 
   test("terms load", async ({ page }) => {
     await page.goto("/terms");
-    await expect(page.getByRole("heading", { level: 1, name: "Terms of Sale and Use" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Terms & Conditions" })).toBeVisible();
     await expect(page.getByText("laws of the Federal Republic of Nigeria")).toBeVisible();
   });
 
@@ -92,6 +92,7 @@ test.describe("privacy (NDPA)", () => {
 
     await page.getByLabel(/I consent to the summit team/).check();
     await page.getByRole("button", { name: "Next: payment" }).click();
+    await page.getByLabel(/I have read and agree to the/).check();
     await page.getByRole("button", { name: "Continue to payment · ₦150,000" }).click();
     await expect(page).toHaveURL(/^https:\/\/checkout\.paystack\.com\//);
     const sent = await (
@@ -108,7 +109,10 @@ test.describe("privacy (NDPA)", () => {
   test("forms link the privacy policy where data is collected", async ({ page }) => {
     for (const path of ["/register", "/contact", "/sponsors"]) {
       await page.goto(path);
-      await expect(page.locator("form").getByRole("link", { name: "Privacy Policy" }), path).toBeVisible();
+      await expect(
+        page.locator("form").getByRole("link", { name: "Privacy Policy" }).first(),
+        path,
+      ).toBeVisible();
     }
   });
 });

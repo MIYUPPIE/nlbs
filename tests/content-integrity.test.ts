@@ -10,6 +10,7 @@ import { programme } from "@/data/programme";
 import { speakers } from "@/data/speakers";
 import { partners } from "@/data/partners";
 import { eventJsonLd } from "@/lib/site";
+import { pitchContacts, waLink } from "@/data/pitch-arena";
 
 const SRC = join(__dirname, "..", "src");
 const walk = (dir: string): string[] =>
@@ -144,7 +145,27 @@ describe("no fabricated content", () => {
   it("uses the contact details from the convener's documents", () => {
     expect(contact.email).toBe("info@nlbs.com.ng");
     expect(contact.phone).toBe("+234 803 231 5349");
-    expect(contact.socials).toEqual([]); // handle only, no unverified profile URLs
+  });
+
+  // Convener, 18 Dec 2026: social icons on the home page, blog and key pages.
+  // No NLBS-only profile URL was ever supplied, so a profile may only be one
+  // the organiser itself publishes on hbcbusinesshelp.com, or the
+  // Secretariat's WhatsApp line from the Pitch Arena brief. No guessed URLs.
+  it("links only social profiles the organiser publishes, or the Secretariat's WhatsApp", () => {
+    const hbcPath = join(__dirname, "..", "..", "hbcbusinesshelp", "index.html");
+    const hbc = existsSync(hbcPath) ? readFileSync(hbcPath, "utf8") : null;
+    expect(contact.socials.length).toBeGreaterThan(0);
+    for (const s of contact.socials) {
+      expect(s.href, s.label).toMatch(/^https:\/\//);
+      if (s.network === "whatsapp") {
+        expect(s.href).toBe(waLink(pitchContacts.secretariat.whatsapp));
+      } else if (s.network === "x") {
+        // Published as twitter.com/hbcnigeria; x.com is the same profile.
+        if (hbc) expect(hbc).toContain(s.href.replace("https://x.com/", "https://twitter.com/"));
+      } else if (hbc) {
+        expect(hbc, s.href).toContain(s.href);
+      }
+    }
   });
 
   // Names and claims from client drafts that CONTRADICT the brief or other

@@ -11,15 +11,26 @@ export const talentApplication = {
   heading: "Apply to the Nigeria 2.0 Talent Fund",
   lead: "We are selecting 10,000 young Nigerians for skills, jobs and capital. The application takes about 4 minutes and no payment is required.",
   portal: "/talentnigeria20",
-  portalOpens: "1 October 2026",
-  deadline: "10 November 2026",
-  deadlineIso: "2026-11-10",
-  /** Convener decision, 27 Oct 2026: the 30 October deadline moved to 10 November. */
-  extension: {
-    title: "Application deadline extended to 10 November 2026",
-    body: "In response to strong demand from our stakeholders, the Talent Fund application deadline has been extended from 30 October to 10 November 2026. The extension ensures that every eligible young Nigerian has a fair opportunity to apply. Applications submitted by 11:59 pm Lagos time on 10 November 2026 will be considered.",
-    previousDeadline: "30 October 2026",
-    announcedIso: "2026-10-27",
+  portalOpens: "1 January 2027",
+  deadline: "31 January 2027",
+  deadlineIso: "2027-01-31",
+  /**
+   * Convener's Talent Fund update and website brief (18 Dec 2026): the portal
+   * reopens for the next cohort, 1 to 31 January 2027, toward the initial
+   * 10,000 youth target. Fresh applicants only; FUNAAB, NITDA and BOI
+   * referrals and open applicants; NYSC is excluded. 2026 applicants are
+   * carried forward. The 2026 intake ran 1 October to 10 November 2026.
+   */
+  intake: {
+    title: "Talent Fund portal reopens 1 to 31 January 2027",
+    body: "The Nigeria 2.0 Talent Fund continues to NLBS 2027, and the registration portal reopens for the next cohort toward our initial 10,000 Nigerian youth. It opens on 1st January 2027 and closes on 31st January 2027. No extension after 31st January 2027, to allow us to screen, verify, and match applicants fairly before the Summit.",
+    who: "This intake is for fresh applicants referred by FUNAAB, NITDA or BOI, and for open applicants. NYSC referrals are not part of this intake.",
+    carriedForward:
+      "If you have already applied, you do NOT need to apply again. Your application will be carried forward.",
+    promise: "Same Fund. Same Vision. More Time To Build It Better.",
+    shareIn: "What we have will be shared fairly among qualified beneficiaries in Skill, Capital or Jobs.",
+    previousWindow: "1 October to 10 November 2026",
+    announcedIso: "2026-12-18",
   },
   eligibility: [
     "Nigerians aged 18 to 35, from all 36 states and the FCT",

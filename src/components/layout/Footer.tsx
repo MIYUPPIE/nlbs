@@ -5,6 +5,7 @@ import { footerNav, footerSecondaryNav, legalNav } from "@/data/navigation";
 import { Container } from "@/components/ui/Container";
 import { LOGO } from "@/lib/logo";
 import { GoldButton } from "@/components/ui/GoldButton";
+import { SocialLinks } from "@/components/ui/SocialLinks";
 import { summitCta } from "@/lib/registration-window";
 
 export function Footer() {
@@ -63,25 +64,10 @@ export function Footer() {
                   </li>
                 ))}
               </ul>
-              {contact.socials.length > 0 && (
-                <>
-                  <h2 className="mt-10 text-xs font-semibold tracking-[0.2em] text-gold uppercase">Follow</h2>
-                  <ul className="mt-5 space-y-3">
-                    {contact.socials.map((s) => (
-                      <li key={s.href}>
-                        <a
-                          href={s.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm text-white/80 transition-colors hover:text-gold-bright"
-                        >
-                          {s.label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+              <h2 className="mt-10 text-xs font-semibold tracking-[0.2em] text-gold uppercase">
+                Follow NLBS
+              </h2>
+              <SocialLinks testId="footer-social" className="mt-5" />
             </div>
             <div className="col-span-2 sm:col-span-1">
               <h2 className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">The Summit</h2>

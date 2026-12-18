@@ -6,6 +6,7 @@ import { PageHero } from "@/components/layout/PageHero";
 import { EnquiryForm } from "@/components/forms/EnquiryForm";
 import { Container } from "@/components/ui/Container";
 import { pageMetadata } from "@/lib/metadata";
+import { FollowStrip } from "@/components/ui/SocialLinks";
 
 const venuePhoto = photo("venue-eko-night");
 
@@ -178,6 +179,7 @@ export default function ContactPage() {
           </div>
         </Container>
       </section>
+      <FollowStrip />
     </>
   );
 }

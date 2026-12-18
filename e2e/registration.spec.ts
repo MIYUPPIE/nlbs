@@ -17,6 +17,7 @@ async function fillDetails(page: Page, email: string) {
 async function toPayment(page: Page) {
   await page.getByRole("button", { name: "Next: payment" }).click();
   await expect(page.getByTestId("step-payment")).toBeVisible();
+  await page.getByLabel(/I have read and agree to the/).check();
 }
 
 test.describe("registration with delegate classes", () => {
@@ -76,7 +77,7 @@ test.describe("registration with delegate classes", () => {
     await expect(page.getByTestId("order-total")).toContainText("Secure payment by Paystack");
     await expect(page.getByTestId("order-total")).toContainText("₦200,000");
     await expect(page.getByTestId("refund-rule")).toContainText(
-      "Seats are not refundable, but you can transfer yours",
+      "No refund for no-shows or cancellations within 7 days of the summit",
     );
     await expect(page.getByRole("button", { name: "Continue to payment · ₦200,000" })).toBeVisible();
 
@@ -193,6 +194,28 @@ test.describe("registration with delegate classes", () => {
     await page.getByRole("button", { name: /Continue to payment/ }).click();
     await expect(page.locator("form").getByRole("alert")).toContainText("not open yet");
     await expect(page.getByRole("heading", { name: "Taking you to payment" })).toHaveCount(0);
+  });
+});
+
+test.describe("registration terms", () => {
+  test("payment does not start until the Terms & Conditions are accepted", async ({ page }) => {
+    await stubPaystack(page);
+    await page.goto("/register?class=vip");
+    await fillDetails(page, "terms@example.com");
+    await page.getByRole("button", { name: "Next: payment" }).click();
+    await expect(page.getByTestId("step-payment")).toBeVisible();
+    await expect(page.getByTestId("terms-link")).toHaveAttribute("href", /\/terms/);
+    await page.getByRole("button", { name: /Continue to payment/ }).click();
+    await expect(page.getByTestId("step-payment")).toBeVisible();
+    await expect(page.getByText(/agree to the Terms & Conditions/).first()).toBeVisible();
+    await expect(page).not.toHaveURL(/paystack/);
+    await page.getByLabel(/I have read and agree to the/).check();
+    await page.getByRole("button", { name: /Continue to payment/ }).click();
+    await expect(page).toHaveURL(/^https:\/\/checkout\.paystack\.com\//);
+    const sent = await (
+      await page.request.get(`${CENTRAL}/__last/registration?email=terms@example.com`)
+    ).json();
+    expect(sent).toMatchObject({ acceptTerms: true, termsVersion: expect.any(String) });
   });
 });
 

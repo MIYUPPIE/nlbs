@@ -26,7 +26,6 @@ import {
   NOT_ELIGIBLE,
   PITCH_MAX_WORDS,
   PROBLEM_MAX,
-  REFERRALS,
   SKILL_LEVELS,
   SKILLS,
   talentApplicationSchema,
@@ -34,10 +33,13 @@ import {
   TRACKS,
   YES_NO,
   UNIVERSITY_OPTIONS,
+  INTAKE,
+  INTAKE_REFERRAL_OPTIONS,
   universityFromQuery,
   type CvUpload,
 } from "@/lib/talent-form";
 import { PRIVACY_PATHS } from "@/lib/privacy";
+import { TermsConsent } from "@/components/legal/TermsConsent";
 import { sendForm } from "@/lib/outgoing";
 import { Honeypot, SelectField, TextAreaField, TextField } from "@/components/forms/Field";
 import { useHydrated } from "@/components/hooks/useHydrated";
@@ -75,6 +77,7 @@ const EMPTY: Values = {
   devices: "",
   pitch: "",
   consent: false,
+  acceptTerms: false,
   website: "",
 };
 
@@ -114,6 +117,7 @@ const STEPS = [
       "devices",
       "pitch",
       "consent",
+      "acceptTerms",
     ],
   },
 ] as const;
@@ -268,7 +272,8 @@ export function TalentApplicationForm() {
     const fromLink = universityFromQuery(new URLSearchParams(window.location.search).get("university") ?? "");
     const frame = requestAnimationFrame(() => {
       if (draft) {
-        setValues((v) => ({ ...v, ...draft, cv: null, website: "" }));
+        // The Terms & Conditions are ticked afresh each time, never restored from a draft.
+        setValues((v) => ({ ...v, ...draft, cv: null, website: "", acceptTerms: false }));
         setRestored(true);
       }
       if (fromLink)
@@ -545,12 +550,31 @@ export function TalentApplicationForm() {
             <SelectField
               name="referral"
               label="6. Who referred you?"
+              hint="This intake is for FUNAAB, NITDA and BOI referrals and open applicants. NYSC is not part of it."
               required
-              options={REFERRALS}
+              options={INTAKE_REFERRAL_OPTIONS}
               placeholder="Select one"
               value={text("referral")}
               error={errors.referral}
-              {...field}
+              onChange={(n, v) => {
+                // A university referral in this intake is FUNAAB (INTAKE.universities).
+                const next = {
+                  ...values,
+                  referral: v,
+                  university: v === "University" ? INTAKE.universities[0] : "",
+                  universityOther: "",
+                };
+                setValues(next);
+                if (errors.referral !== undefined) {
+                  const e = allErrors(next);
+                  setErrors((old) => ({
+                    ...old,
+                    referral: e.referral ?? "",
+                    university: e.university ?? "",
+                  }));
+                }
+              }}
+              onBlur={blur}
             />
             {text("referral") === "Platinum Partner" && (
               <TextField
@@ -567,7 +591,9 @@ export function TalentApplicationForm() {
                 name="university"
                 label="Which university?"
                 required
-                options={UNIVERSITY_OPTIONS}
+                options={UNIVERSITY_OPTIONS.filter((o) =>
+                  (INTAKE.universities as readonly string[]).includes(o.value),
+                )}
                 placeholder="Select your university"
                 value={text("university")}
                 error={errors.university}
@@ -951,6 +977,16 @@ export function TalentApplicationForm() {
           </>
         )}
       </div>
+
+      {step === STEPS.length - 1 && (
+        <TermsConsent
+          className="mt-8"
+          checked={values.acceptTerms === true}
+          error={errors.acceptTerms}
+          onChange={(n, v) => set(n, v === "yes")}
+          onBlur={blur}
+        />
+      )}
 
       <Honeypot value={text("website")} onChange={(v) => set("website", v)} />
 

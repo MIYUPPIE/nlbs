@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { startOfDayInZone, zonedTimeToUtc } from "@/lib/countdown";
 import { universities, universityBySlug, UNIVERSITY_OTHER } from "@/data/universities";
+import { TERMS_REQUIRED } from "@/lib/terms";
 
 /**
- * Nigeria 2.0 Talent Fund 2026 application.
+ * Nigeria 2.0 Talent Fund application (2027 intake, 1 to 31 January 2027).
  * Source: latest/youth_application_form_questions.pdf.
  *
  * Pure and shared by the client form and /api/talent-application.
@@ -67,6 +68,36 @@ export const REFERRALS = [
   "Open Application",
 ] as const;
 export const TRACKS = ["Skills", "Jobs", "Capital"] as const;
+
+/**
+ * The 2027 intake (convener, 18 Dec 2026): portal open 1 to 31 January 2027
+ * for fresh applicants, excluding NYSC, and allowing FUNAAB, NITDA, BOI and
+ * open applicants. The backend enforces the same lists for browsers
+ * (config central.talent_window.referrals / universities). 2026 applicants
+ * are carried forward and do not apply again.
+ */
+export const INTAKE = {
+  year: "2027",
+  referrals: ["University", "NITDA", "BOI", "Open Application"],
+  universities: ["funaab"],
+} as const satisfies {
+  year: string;
+  referrals: readonly (typeof REFERRALS)[number][];
+  universities: readonly string[];
+};
+
+/** The referral choices shown in the 2027 intake. A university referral is FUNAAB, so it is named. */
+export const INTAKE_REFERRAL_OPTIONS = [
+  { value: "University", label: "FUNAAB (Federal University of Agriculture, Abeokuta)" },
+  { value: "NITDA", label: "NITDA (National Information Technology Development Agency)" },
+  { value: "BOI", label: "BOI (Bank of Industry)" },
+  { value: "Open Application", label: "Open applicant (no referral)" },
+] as const satisfies readonly { value: (typeof INTAKE.referrals)[number]; label: string }[];
+
+export const INTAKE_REFERRAL_ERROR =
+  "This intake is open to applicants referred by FUNAAB, NITDA or BOI, and to open applicants. NYSC and other referrals are not part of it.";
+export const INTAKE_UNIVERSITY_ERROR =
+  "This intake takes university referrals from FUNAAB only. Anyone else can apply as an open applicant.";
 export const SKILL_LEVELS = [
   "Beginner - I am learning",
   "Intermediate - I can do projects",
@@ -223,6 +254,7 @@ export const talentApplicationSchema = z
       .refine((v) => countWords(v) <= PITCH_MAX_WORDS, `Keep it to ${PITCH_MAX_WORDS} words or fewer.`)
       .refine((v) => countWords(v) >= 5, "Give us at least a few words."),
     consent: z.literal(true, { error: "Please agree to how your data is used." }),
+    acceptTerms: z.literal(true, { error: TERMS_REQUIRED }),
     website: z.string().max(0).optional().or(z.literal("")),
   })
   .superRefine((d, ctx) => {
@@ -248,9 +280,22 @@ const isHttpUrl = (v: unknown) => {
 export function conditionalErrors(d: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
   const has = (k: string) => typeof d[k] === "string" && (d[k] as string).trim() !== "";
+  if (
+    typeof d.referral === "string" &&
+    d.referral !== "" &&
+    !(INTAKE.referrals as readonly string[]).includes(d.referral)
+  )
+    out.referral = INTAKE_REFERRAL_ERROR;
+  if (
+    d.referral === "University" &&
+    typeof d.university === "string" &&
+    d.university !== "" &&
+    !(INTAKE.universities as readonly string[]).includes(d.university)
+  )
+    out.university = INTAKE_UNIVERSITY_ERROR;
   if (d.referral === "Platinum Partner" && !has("referralPartner"))
     out.referralPartner = "Which partner referred you?";
-  if (d.referral === "University") {
+  if (d.referral === "University" && !out.university) {
     const u = typeof d.university === "string" ? d.university : "";
     if (!universityBySlug(u) && u !== UNIVERSITY_OTHER) out.university = "Select your university.";
     else if (u === UNIVERSITY_OTHER && !has("universityOther")) out.universityOther = "Which university?";
@@ -381,16 +426,17 @@ export function screen(d: TalentApplication): Screening {
 // ---------------------------------------------------------------------------
 
 export const WINDOW = {
-  opensIso: "2026-10-01",
-  // Extended from 30 Oct at stakeholders' request (convener, 27 Oct 2026).
-  closesIso: "2026-11-10",
+  // 2027 intake (convener, 18 Dec 2026): 1 to 31 January 2027, no extension.
+  // The 2026 intake ran 1 October to 10 November 2026.
+  opensIso: "2027-01-01",
+  closesIso: "2027-01-31",
   timeZone: "Africa/Lagos",
 } as const;
 
 export type WindowStatus = "upcoming" | "open" | "closed";
 
 /**
- * Open from 00:00 on 1 Oct to 23:59:59 on 10 Nov 2026, Lagos time.
+ * Open from 00:00 on 1 Jan to 23:59:59 on 31 Jan 2027, Lagos time.
  * `override` ("open" | "closed") comes from TALENT_APPLICATIONS_OVERRIDE for
  * early opening, extensions or testing.
  */
@@ -412,5 +458,5 @@ export const UNIVERSITY_OPTIONS = [
 /** `?university=unilag` on /talentnigeria20 (the link a university shares): a known slug, or null. */
 export const universityFromQuery = (raw: string): string | null => {
   const slug = raw.trim().toLowerCase();
-  return universityBySlug(slug) ? slug : null;
+  return universityBySlug(slug) && (INTAKE.universities as readonly string[]).includes(slug) ? slug : null;
 };

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { focusSectors, pitchDates, pitchFees } from "@/data/pitch-arena";
+import { deckAreas, focusSectors, pitchDates, pitchFees } from "@/data/pitch-arena";
+import { TERMS_REQUIRED } from "@/lib/terms";
 
 /**
  * NLBS 2027 Pitch Arena application (form key `pitch`). Applications are open
@@ -10,7 +11,60 @@ import { focusSectors, pitchDates, pitchFees } from "@/data/pitch-arena";
  *
  * The 2-minute pitch video is a link (YouTube unlisted, Google Drive, Loom,
  * Instagram or TikTok): phone video files exceed what the site can accept.
+ *
+ * The pitch deck (convener, 18 Dec 2026) is a PDF up to 5 MB, sent as base64
+ * ({name, type, size, data}) like the Talent Fund CV, and the founder ticks
+ * each of the five areas it covers (`deckAreas`). The form keeps the deck as
+ * a JSON string in its values (every value is a string); pitchPayload turns
+ * it back into the object the backend stores.
  */
+
+export const DECK_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Base64 of "%PDF-" starts with "JVBERi0". */
+const looksLikePdf = (b64: string) => b64.startsWith("JVBERi0");
+const base64Bytes = (b64: string) => Math.floor((b64.replace(/=+$/, "").length * 3) / 4);
+
+export const DECK_REQUIRED = "Upload your pitch deck as a PDF (5 MB or smaller).";
+export const DECK_NOT_PDF =
+  "Your pitch deck must be a PDF. Export it from PowerPoint, Keynote or Google Slides as PDF.";
+export const DECK_TOO_BIG =
+  "Your pitch deck must be 5 MB or smaller. Compress the PDF or reduce image quality.";
+
+export const deckSchema = z.object({
+  name: z.string().min(1).max(200),
+  type: z.literal("application/pdf", { error: DECK_NOT_PDF }),
+  size: z.number().int().positive().max(DECK_MAX_BYTES, DECK_TOO_BIG),
+  data: z
+    .string()
+    .refine(looksLikePdf, DECK_NOT_PDF)
+    .refine((d) => base64Bytes(d) <= DECK_MAX_BYTES, DECK_TOO_BIG),
+});
+
+export type DeckUpload = z.infer<typeof deckSchema>;
+
+/** The deck as the form stores it (a JSON string), or null if empty or malformed. */
+export function parseDeck(raw: string | undefined): DeckUpload | null {
+  if (!raw) return null;
+  try {
+    const r = deckSchema.safeParse(JSON.parse(raw));
+    return r.success ? r.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Why a chosen file cannot be the deck, before it is read; null if fine. */
+export function deckFileProblem(file: { type: string; size: number; name: string }): string | null {
+  const pdf = file.type === "application/pdf" || (file.type === "" && /\.pdf$/i.test(file.name));
+  if (!pdf) return DECK_NOT_PDF;
+  if (file.size > DECK_MAX_BYTES) return DECK_TOO_BIG;
+  return null;
+}
+
+/** Form field name for each area's tick box, e.g. deckProblem. */
+export const deckFieldName = (key: string) => `deck${key[0].toUpperCase()}${key.slice(1)}`;
+export const DECK_FIELDS = deckAreas.map((a) => deckFieldName(a.key));
 
 export const pitchWindow = {
   /** 00:00 on 1 March 2027 in Lagos (WAT): open to the end of 28 February. */
@@ -119,10 +173,30 @@ export const pitchApplicationSchema = z
       isHttpUrl,
       "Enter a full link, starting with https://",
     ),
+    deck: z
+      .string({ error: DECK_REQUIRED })
+      .min(1, DECK_REQUIRED)
+      .superRefine((raw, ctx) => {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          ctx.addIssue({ code: "custom", message: DECK_REQUIRED });
+          return;
+        }
+        const r = deckSchema.safeParse(parsed);
+        if (!r.success) ctx.addIssue({ code: "custom", message: r.error.issues[0]?.message ?? DECK_NOT_PDF });
+      }),
+    deckProblem: yes("Confirm your deck covers the problem."),
+    deckSolution: yes("Confirm your deck covers your solution, product or service."),
+    deckTraction: yes("Confirm your deck covers your traction and customers."),
+    deckTeam: yes("Confirm your deck covers your team."),
+    deckInvestment: yes("Confirm your deck covers your investment projection."),
     // Commitments (all required by the brief)
     attendInPerson: yes("Your Founder / CEO must attend in person on 15 March 2027 and pitch if selected."),
     exhibitionFee: yes(`The Top 50 must pay the ${pitchFees.exhibitionDisplay} Exhibition Fee and exhibit.`),
     accurate: yes("Please confirm the information is accurate."),
+    acceptTerms: yes(TERMS_REQUIRED),
     website: z.string().max(0).optional().or(z.literal("")),
   })
   .superRefine((d, ctx) => {
@@ -160,9 +234,16 @@ export const emptyPitchApplication: Record<string, string> = {
   fundingSought: "",
   useOfFunds: "",
   videoUrl: "",
+  deck: "",
+  deckProblem: "",
+  deckSolution: "",
+  deckTraction: "",
+  deckTeam: "",
+  deckInvestment: "",
   attendInPerson: "",
   exhibitionFee: "",
   accurate: "",
+  acceptTerms: "",
   website: "",
 };
 
@@ -172,13 +253,31 @@ export const emptyPitchApplication: Record<string, string> = {
  * own link travels as `startupWebsite`.
  */
 export function pitchPayload(d: PitchApplication): Record<string, unknown> {
-  const { attendInPerson, exhibitionFee, accurate, teamSize, website, ...rest } = d;
+  const {
+    attendInPerson,
+    exhibitionFee,
+    accurate,
+    acceptTerms,
+    teamSize,
+    website,
+    deck,
+    deckProblem,
+    deckSolution,
+    deckTraction,
+    deckTeam,
+    deckInvestment,
+    ...rest
+  } = d;
+  const ticks: Record<string, string> = { deckProblem, deckSolution, deckTraction, deckTeam, deckInvestment };
   return {
     ...rest,
     teamSize: Number(teamSize),
+    deck: parseDeck(deck),
+    deckCovers: deckAreas.filter((a) => ticks[deckFieldName(a.key)] === "yes").map((a) => a.key),
     attendInPerson: attendInPerson === "yes",
     exhibitionFee: exhibitionFee === "yes",
     accurate: accurate === "yes",
+    acceptTerms: acceptTerms === "yes",
     website: website ?? "",
   };
 }

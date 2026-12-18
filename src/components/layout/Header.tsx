@@ -8,6 +8,7 @@ import { mobileNav, primaryNav } from "@/data/navigation";
 import { event } from "@/data/event";
 import { buttonClasses } from "@/components/ui/GoldButton";
 import { Wordmark } from "@/components/layout/Wordmark";
+import { SocialLinks } from "@/components/ui/SocialLinks";
 import { cn } from "@/lib/utils";
 import { summitCta } from "@/lib/registration-window";
 
@@ -113,6 +114,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-3">
+          <SocialLinks size="sm" testId="header-social" className="hidden gap-1.5 2xl:flex" />
           <Link
             href={cta.href}
             className={buttonClasses("gold", "md", "hidden sm:inline-flex")}
@@ -189,6 +191,7 @@ export function Header() {
           <div className="border-t border-white/10 p-5">
             <p className="text-xs tracking-[0.18em] text-mist uppercase">{event.date.display}</p>
             <p className="mt-1 text-sm text-white/80">{event.venue.display}</p>
+            <SocialLinks size="sm" testId="menu-social" className="mt-4" />
             <Link
               href={cta.href}
               onClick={closeDrawer}

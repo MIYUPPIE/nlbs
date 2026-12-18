@@ -61,9 +61,24 @@ test.describe("registration closed @closed", () => {
     await expect(page).toHaveURL(/\/talentnigeria20\/shortlist\/?$/);
   });
 
-  test("the Talent Fund application is closed and points to the shortlist", async ({ page }) => {
+  test("before 1 January 2027 the Talent Fund form says when it opens and links the 2026 shortlist", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-12-20T09:00:00+01:00"));
     await page.goto("/talentnigeria20/");
-    await expect(page.getByRole("heading", { name: "Applications for 2026 have closed" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Applications open 1 January 2027" })).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: "Check the 2026 shortlist" }).click();
+    await expect(page).toHaveURL(/\/talentnigeria20\/shortlist\/?$/);
+  });
+
+  test("after 31 January 2027 the Talent Fund application is closed and points to the shortlist", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2027-02-01T09:00:00+01:00"));
+    await page.goto("/talentnigeria20/");
+    await expect(
+      page.getByRole("heading", { name: "Applications for the 2027 intake have closed" }),
+    ).toBeVisible();
     await page.getByRole("main").getByRole("link", { name: "Check the shortlist" }).click();
     await expect(page).toHaveURL(/\/talentnigeria20\/shortlist\/?$/);
   });

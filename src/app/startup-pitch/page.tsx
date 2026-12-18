@@ -28,6 +28,7 @@ import { GoldButton } from "@/components/ui/GoldButton";
 import { Section } from "@/components/ui/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { pageMetadata } from "@/lib/metadata";
+import { FollowStrip } from "@/components/ui/SocialLinks";
 
 export const metadata = pageMetadata({
   title: "Startup Pitch Arena",
@@ -387,6 +388,7 @@ export default function StartupPitchPage() {
         </Container>
       </section>
       <CTASection />
+      <FollowStrip />
     </>
   );
 }

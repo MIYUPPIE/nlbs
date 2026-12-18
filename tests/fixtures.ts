@@ -1,3 +1,12 @@
+/** A small real PDF, as the deck picker stores it ({name, type, size, data} with base64 data). */
+const DECK_BYTES = Buffer.from("%PDF-1.4\n%pitch deck\n%%EOF\n");
+export const validDeck = {
+  name: "farmlink-deck.pdf",
+  type: "application/pdf",
+  size: DECK_BYTES.length,
+  data: DECK_BYTES.toString("base64"),
+};
+
 export const validRegistration = {
   fullName: "Ada Obi",
   email: "ada@example.com",
@@ -8,6 +17,7 @@ export const validRegistration = {
   country: "Nigeria",
   delegateType: "Business",
   tier: "business",
+  acceptTerms: "yes",
   website: "",
 };
 
@@ -45,8 +55,15 @@ export const validPitch = {
   fundingSought: "$250,000 seed",
   useOfFunds: "Cold-chain vans for two new states and engineering hires.",
   videoUrl: "https://youtu.be/example-pitch",
+  deck: JSON.stringify(validDeck),
+  deckProblem: "yes",
+  deckSolution: "yes",
+  deckTraction: "yes",
+  deckTeam: "yes",
+  deckInvestment: "yes",
   attendInPerson: "yes",
   exhibitionFee: "yes",
   accurate: "yes",
+  acceptTerms: "yes",
   website: "",
 };

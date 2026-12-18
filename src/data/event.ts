@@ -66,23 +66,36 @@ export const event = {
     "Nigeria's business, investment and leadership community convenes to build practical pathways for capital, talent and technology to drive the country's next phase of economic growth.",
 } as const;
 
+export type SocialNetwork = "facebook" | "x" | "instagram" | "linkedin" | "youtube" | "tiktok" | "whatsapp";
+
 /**
  * Contact details from the convener's documents (2.md footer, event flyer,
- * FAQ Q99). `socials` stays empty until full profile URLs are supplied; the
- * handle is shown as text.
+ * FAQ Q99, the Talent Fund update of Dec 2026).
+ *
+ * `socials`: the convener asked (18 Dec 2026) for the social icons on the home
+ * page, the blog and every strategic page. No NLBS-only profile URL has been
+ * supplied, so these are the organiser's own profiles exactly as HBC Business
+ * Help publishes them on hbcbusinesshelp.com (header and footer), plus the
+ * Secretariat's WhatsApp line (Toyin Ogunbi, "WhatsApp only"). Add Instagram,
+ * LinkedIn, YouTube or TikTok here when the convener sends the full URLs:
+ * every icon row on the site (src/components/ui/SocialLinks.tsx) picks them up.
  */
 export const contact: {
   email: string | null;
   phone: string | null;
   socialHandle: string | null;
   secretariat: string | null;
-  socials: { label: string; href: string }[];
+  socials: { network: SocialNetwork; label: string; href: string }[];
 } = {
   email: "info@nlbs.com.ng",
   phone: "+234 803 231 5349",
   socialHandle: "@Nigeria20Summit",
   secretariat: "5 Oremeji Oyo Road, Mokola, Ibadan, Oyo State. Lagos office by appointment.",
-  socials: [],
+  socials: [
+    { network: "facebook", label: "Facebook", href: "https://www.facebook.com/hbcnigeria" },
+    { network: "x", label: "X (Twitter)", href: "https://x.com/hbcnigeria" },
+    { network: "whatsapp", label: "WhatsApp the Secretariat", href: "https://wa.me/2349091599876" },
+  ],
 };
 
 export type StatKind = "expected" | "target";

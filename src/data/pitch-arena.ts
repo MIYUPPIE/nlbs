@@ -120,7 +120,35 @@ export const applicationAsks = [
   "Team: founders, team size, key roles",
   "Funding: how much raised, how much you are seeking, what you will use it for",
   "A 2-minute pitch video (a phone video is fine: clear audio, founder speaking)",
+  "Your pitch deck as a PDF (up to 5 MB), covering the five areas below",
 ] as const;
+
+/**
+ * Convener, 18 Dec 2026: every startup in the Pitch Arena uploads a deck
+ * covering these five areas. Keys and labels are mirrored by the backend
+ * (PitchApplicationForm::DECK_AREAS); tests/pitch-arena.test.ts compares them.
+ */
+export const deckAreas = [
+  { key: "problem", label: "Problem", detail: "The real, painful problem you solve, and for whom." },
+  {
+    key: "solution",
+    label: "Solution, product or service",
+    detail: "What you have built, how it works and why it beats the alternatives.",
+  },
+  {
+    key: "traction",
+    label: "Traction and customers",
+    detail: "Customers, revenue, pilots, partnerships: proof, not plans.",
+  },
+  { key: "team", label: "Team", detail: "Founders, key roles, and why this team can execute." },
+  {
+    key: "investment",
+    label: "Investment projection",
+    detail: "How much you are raising, what it is for, and the growth and return it projects.",
+  },
+] as const;
+
+export type DeckArea = (typeof deckAreas)[number]["key"];
 
 /** Judging: scored out of 100. Weights must sum to 100 (tests/pitch-arena.test.ts). */
 export const judgingCriteria: { title: string; weight: number; lookingFor: string }[] = [

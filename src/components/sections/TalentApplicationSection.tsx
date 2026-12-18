@@ -1,6 +1,6 @@
 import { CalendarClock, CircleCheck, MapPin } from "lucide-react";
 import { talentApplication as t } from "@/data/talent-application";
-import { DeadlineExtensionNotice } from "@/components/talent/DeadlineExtensionNotice";
+import { TalentIntakeNotice } from "@/components/talent/TalentIntakeNotice";
 import { Container } from "@/components/ui/Container";
 import { GoldButton } from "@/components/ui/GoldButton";
 import { Icon } from "@/components/ui/Icon";
@@ -65,7 +65,12 @@ export function TalentApplicationSection() {
           <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-5">
               <div className="lg:sticky lg:top-28">
-                <SectionHeading id="apply-title" eyebrow="Talent Fund 2026" title={t.heading} lead={t.lead} />
+                <SectionHeading
+                  id="apply-title"
+                  eyebrow="Talent Fund: 2027 intake"
+                  title={t.heading}
+                  lead={t.lead}
+                />
                 <dl className="mt-8 grid grid-cols-2 gap-3" data-reveal>
                   <div className="rounded-2xl bg-ivory p-5">
                     <dt className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-gold-ink uppercase">
@@ -82,7 +87,7 @@ export function TalentApplicationSection() {
                     </dd>
                   </div>
                 </dl>
-                <DeadlineExtensionNotice className="mt-3" compact />
+                <TalentIntakeNotice className="mt-3" compact />
                 <GoldButton href={t.portal} size="lg" className="mt-8">
                   Start your application
                 </GoldButton>
