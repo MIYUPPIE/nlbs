@@ -49,25 +49,18 @@ describe("verified event facts", () => {
     );
   });
 
-  it("records the move from Thursday 10 December 2026, and the old date is earlier", () => {
-    const r = event.reschedule;
-    expect(r.previousIso).toBe("2026-12-10");
-    expect(new Date(`${r.previousIso}T12:00:00Z`).getUTCDay()).toBe(4);
-    expect(r.previousDisplay).toBe("Thursday, 10 December 2026");
-    expect(r.previousShort).toBe("10 Dec 2026");
-    expect(r.previousIso < event.date.iso).toBe(true);
-    expect(r.validity).toMatch(/remains valid/);
+  it("keeps only the New date label: no earlier date, no explanation (convener, 18 Dec 2026)", () => {
+    expect(event.reschedule).toEqual({ label: "New date" });
   });
 });
 
 describe("the old date never leaks back", () => {
-  // Only event.ts may name the previous date (in `reschedule`); everything else derives from it.
-  const eventFile = join(SRC, "data", "event.ts");
+  // The convener wants the new date only (18 Dec 2026): no source file names an earlier date, event.ts included.
   // The two earlier dates: 23 November 2026 and Thursday 10 December 2026.
   const stale =
     /23(rd)?\s*Nov|November\s*23|2026-11-23|10(th)?\s*Dec|December\s*10|2026-12-10|\bThursday\b|\bThu\b/;
-  it("no source file outside event.ts mentions 23 November, 10 December or Thursday", () => {
-    const hits = walk(SRC).filter((p) => p !== eventFile && stale.test(readFileSync(p, "utf8")));
+  it("no source file mentions 23 November, 10 December or Thursday", () => {
+    const hits = walk(SRC).filter((p) => stale.test(readFileSync(p, "utf8")));
     expect(hits).toEqual([]);
   });
 
@@ -79,6 +72,7 @@ describe("the old date never leaks back", () => {
     expect(o["15"].question).toMatch(/2027/);
     expect(o["81"]).toMatch(/6:30PM/);
     expect(o["13"]).not.toMatch(/November/);
+    expect(o["4"]).not.toMatch(/moved|December|Thursday|remains valid/i);
   });
 });
 
@@ -263,9 +257,10 @@ describe("structured data", () => {
     expect(ld.location.address.addressLocality).toBe("Lagos");
     expect(ld.location.address.addressCountry).toBe("NG");
   });
-  it("is marked rescheduled, with the old start as previousStartDate", () => {
+  it("is marked scheduled and carries no earlier date", () => {
     const ld = eventJsonLd();
-    expect(ld.eventStatus).toBe("https://schema.org/EventRescheduled");
-    expect(ld.previousStartDate).toBe("2026-12-10T09:00:00+01:00");
+    expect(ld.eventStatus).toBe("https://schema.org/EventScheduled");
+    expect(ld).not.toHaveProperty("previousStartDate");
+    expect(JSON.stringify(ld)).not.toMatch(/2026-12-10|2026-11-23/);
   });
 });

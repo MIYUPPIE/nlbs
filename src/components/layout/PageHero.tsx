@@ -2,7 +2,7 @@ import { CalendarDays, MapPin } from "lucide-react";
 import { event } from "@/data/event";
 import { Spotlight } from "@/components/aceternity/Spotlight";
 import { Container } from "@/components/ui/Container";
-import { NewDateBadge, NewDateNotice } from "@/components/ui/NewDateNotice";
+import { NewDateBadge } from "@/components/ui/NewDateNotice";
 
 /** Inner-page hero. Same authority surface as the homepage, compact height. */
 export function PageHero({
@@ -52,7 +52,6 @@ export function PageHero({
                 {event.venue.display}
               </li>
             </ul>
-            <NewDateNotice variant="inline" className="mt-3 max-w-3xl" />
           </div>
         )}
       </Container>

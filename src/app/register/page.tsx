@@ -32,7 +32,7 @@ export const metadata = registrationOpen
     })
   : pageMetadata({
       title: "Registration Closed",
-      description: `Registration for Nigeria 2.0, the ${event.name}, has closed. New date: ${event.date.display.replace(",", "")}, ${event.venue.display}. ${event.reschedule.validity}`,
+      description: `Registration for Nigeria 2.0, the ${event.name}, has closed. New date: ${event.date.display.replace(",", "")}, ${event.venue.display}.`,
       path: "/register",
     });
 

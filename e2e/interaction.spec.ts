@@ -118,28 +118,21 @@ test.describe("countdown", () => {
 });
 
 test.describe("new date announcement", () => {
-  test("homepage hero announces 15 March 2027, the old date, and that invitations stay valid", async ({
-    page,
-  }) => {
+  test("homepage hero shows the new date only, with no earlier date or explanation", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator("#hero-title").locator("xpath=ancestor::section");
     const notice = hero.getByTestId("new-date-notice");
     await expect(notice).toBeVisible();
-    await expect(notice.getByRole("heading")).toHaveText("New date: Monday, 15 March 2027");
-    await expect(notice).toContainText("Moved from Thursday, 10 December 2026.");
-    await expect(notice).toContainText("Now NLBS 2027. Same venue, more time to prepare.");
-    await expect(notice).toContainText("Your Talent Fund selection or paid seat remains valid.");
+    await expect(notice).toHaveText("New date: Monday, 15 March 2027");
     await expect(hero.getByText("Monday, 15 March 2027 · 9:00 AM to 6:30 PM WAT")).toBeVisible();
   });
 
-  test("every inner page with the date strip carries the badge and the note", async ({ page }) => {
+  test("inner pages with the date strip carry the badge and no note", async ({ page }) => {
     for (const path of ["/about", "/programme", "/talentnigeria20/shortlist"]) {
       await page.goto(path);
       const strip = page.locator("#page-title").locator("xpath=ancestor::section");
       await expect(strip.getByTestId("new-date-badge")).toBeVisible();
-      await expect(strip.getByTestId("new-date-notice")).toContainText(
-        "Moved from Thursday, 10 December 2026.",
-      );
+      await expect(strip.getByTestId("new-date-notice")).toHaveCount(0);
     }
   });
 
@@ -151,12 +144,15 @@ test.describe("new date announcement", () => {
       await badge.scrollIntoViewIfNeeded();
       const box = await badge.boundingBox();
       expect(box!.height, path).toBeLessThan(22);
-      const notice = page.getByTestId("new-date-notice").first();
-      const n = await notice.boundingBox();
-      expect(n!.x, path).toBeGreaterThanOrEqual(0);
-      expect(n!.x + n!.width, path).toBeLessThanOrEqual(375);
+      // The notice is on the homepage only; inner pages carry the badge alone.
+      const notice = page.getByTestId("new-date-notice");
+      if (path === "/") {
+        const n = await notice.boundingBox();
+        expect(n!.x, path).toBeGreaterThanOrEqual(0);
+        expect(n!.x + n!.width, path).toBeLessThanOrEqual(375);
+        await notice.scrollIntoViewIfNeeded();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
-      await notice.scrollIntoViewIfNeeded();
       await info.attach(`new-date${path.replace(/\//g, "-") || "-home"}`, {
         body: await page.screenshot(),
         contentType: "image/png",
@@ -164,7 +160,7 @@ test.describe("new date announcement", () => {
     }
   });
 
-  test("no page still states 23 November or 10 December as the summit date", async ({ page }) => {
+  test("no page mentions 23 November, 10 December or the move", async ({ page }) => {
     for (const path of [
       "/",
       "/about",
@@ -174,13 +170,13 @@ test.describe("new date announcement", () => {
       "/contact",
       "/startup-pitch",
       "/blog",
+      "/blog/nlbs-2027-new-date-15-march",
     ]) {
       await page.goto(path);
-      const text = (await page.locator("body").innerText())
-        .replace(/Moved from Thursday, 10 December 2026\./g, "")
-        .replace(/moved from Thursday, 10th December 2026\./gi, "")
-        .replace(/It was set for Thursday, 10 December 2026/g, "");
-      expect(text, path).not.toMatch(/23(rd)? Nov|10(th)? Dec/);
+      const text = await page.locator("body").innerText();
+      expect(text, path).not.toMatch(
+        /23(rd)? Nov|10(th)? Dec|Moved from|remains valid|more time to prepare/i,
+      );
     }
   });
 });
@@ -272,8 +268,8 @@ test.describe("seo", () => {
     const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
     expect(ld["@type"]).toBe("Event");
     expect(ld.startDate).toBe("2027-03-15T09:00:00+01:00");
-    expect(ld.eventStatus).toBe("https://schema.org/EventRescheduled");
-    expect(ld.previousStartDate).toBe("2026-12-10T09:00:00+01:00");
+    expect(ld.eventStatus).toBe("https://schema.org/EventScheduled");
+    expect(ld.previousStartDate).toBeUndefined();
   });
 
   test("sitemap and robots are served", async ({ request }) => {

@@ -12,10 +12,8 @@ export const siteTitle = `Nigeria 2.0 | ${event.name}`;
 
 /**
  * Schema.org Event. Start and end from the convener's Pitch Arena brief
- * (9:00 AM to 6:30 PM WAT, 15 March 2027). The summit was moved (event.reschedule), so it is
- * marked EventRescheduled with previousStartDate, as schema.org and Google's
- * event guidelines ask for a moved event (search results show the new date
- * and that it changed).
+ * (9:00 AM to 6:30 PM WAT, 15 March 2027). Marked EventScheduled with no previous date:
+ * the convener asked for the new date only (18 Dec 2026).
  */
 export function eventJsonLd() {
   return {
@@ -25,8 +23,7 @@ export function eventJsonLd() {
     description: event.description,
     startDate: `${event.date.iso}T${event.date.startTime}:00+01:00`,
     endDate: `${event.date.iso}T${event.date.endTime}:00+01:00`,
-    eventStatus: "https://schema.org/EventRescheduled",
-    previousStartDate: `${event.reschedule.previousIso}T${event.date.startTime}:00+01:00`,
+    eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: {
       "@type": "Place",

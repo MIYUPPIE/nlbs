@@ -68,9 +68,8 @@ export const blogPosts: BlogPost[] = [
     summary: `Nigeria 2.0 is now the ${event.name}, at ${event.venue.display}, with a new logo and the same theme.`,
     tag: "Announcement",
     body: [
-      `The Nigeria Leadership Business Summit has a new date: ${event.date.display}, ${event.date.hoursDisplay} (${event.date.doorsDisplay.toLowerCase()}), at ${event.venue.name}, ${event.venue.address}. It was set for ${event.reschedule.previousDisplay}; work is now focused on 15 March 2027.`,
+      `The Nigeria Leadership Business Summit has a new date: ${event.date.display}, ${event.date.hoursDisplay} (${event.date.doorsDisplay.toLowerCase()}), at ${event.venue.name}, ${event.venue.address}.`,
       `The theme stays: ${event.theme}. The new NLBS 2027 logo carries our tagline: ${event.tagline}.`,
-      event.reschedule.validity,
     ],
     cta: { label: "About the summit", href: "/about" },
   },

@@ -20,7 +20,7 @@ export const event = {
   tagline: "Invest in People, Invest in Possibilities",
   convener: "HBC Business Help",
   date: {
-    /** ISO calendar date. Moved from Thursday 10 December 2026 (see `reschedule`). */
+    /** ISO calendar date. */
     iso: "2027-03-15",
     display: "Monday, 15 March 2027",
     short: "15 Mar 2027",
@@ -34,19 +34,12 @@ export const event = {
     doorsDisplay: "Doors open 8:00 AM",
   },
   /**
-   * Convener's update of 9 Dec 2026: "New date fixed: 15th March, 2027 ...
-   * work has started focusing on 15th March 2027". The summit moved from
-   * Thursday 10 December 2026 (itself moved from 23 November), same venue.
-   * Validity keeps the rule the convener set at the last move: paid seats and
-   * Talent Fund selections carry over to the new date.
+   * Convener's update of 9 Dec 2026: "New date fixed: 15th March, 2027". On 18 Dec 2026 the convener
+   * asked for the new date only, with no mention of the earlier date and no further explanation,
+   * so the site shows the "New date" label next to the date and nothing else.
    */
   reschedule: {
-    previousIso: "2026-12-10",
-    previousDisplay: "Thursday, 10 December 2026",
-    previousShort: "10 Dec 2026",
     label: "New date",
-    tagline: "Now NLBS 2027. Same venue, more time to prepare.",
-    validity: "Your Talent Fund selection or paid seat remains valid. Save the new date.",
   },
   venue: {
     name: "Eko Convention Centre",
