@@ -26,6 +26,7 @@ async function fillCommon(page: Page) {
     .getByLabel(/Q8\./)
     .fill("I teach myself every night and I finish what I start. Give me the tools and I will build.");
   await page.getByLabel(/I confirm my answers are true/).check();
+  await page.getByLabel(/I will complete the Talent Fund training and mentoring/).check();
   await page.getByLabel(/I have read and agree to the/).check();
 }
 

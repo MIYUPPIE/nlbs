@@ -127,6 +127,7 @@ describe("talent applicants referred by a university", () => {
       devices: "I have laptop + internet",
       pitch: "I learn fast and finish what I start every time.",
       consent: true,
+      commitTraining: true,
       acceptTerms: true,
       website: "",
     });

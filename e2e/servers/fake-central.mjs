@@ -8,6 +8,7 @@
 //   POST /__reset       -> forget everything
 //   GET /__health       -> 200 (Playwright readiness)
 import { createServer } from "node:http";
+import { crc32, deflateSync } from "node:zlib";
 
 const PORT = Number(process.env.FAKE_CENTRAL_PORT ?? 3299);
 const KEY = process.env.FAKE_CENTRAL_KEY ?? "pk_e2e_nlbs";
@@ -45,7 +46,78 @@ const UNIVERSITY_SLUGS = [
   "nile",
   "baze",
 ];
+// A real, decodable PNG of one colour (the blog e2e checks it loads at its size).
+function png(width, height, [r, g, b]) {
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  const row = Buffer.concat([
+    Buffer.from([0]),
+    Buffer.from(Array.from({ length: width }, () => [r, g, b]).flat()),
+  ]);
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+// Blog media served like central-backend's /blog-media/{path} (contracts/posts.v1.md).
+const MEDIA_BASE = `http://localhost:${PORT}/blog-media/posts`;
+const MEDIA = {
+  "01JFE2EFLYER00000000000001.png": ["image/png", png(540, 675, [11, 37, 69])],
+  "01JFE2EHALL000000000000002.png": ["image/png", png(600, 338, [212, 175, 55])],
+  "01JFE2ESTAGE00000000000003.png": ["image/png", png(600, 338, [80, 80, 80])],
+  "01JFE2EGUIDE00000000000004.pdf": [
+    "application/pdf",
+    Buffer.from("%PDF-1.4\n% e2e guide\n".padEnd(245760, "0")),
+  ],
+};
 const DASHBOARD_POSTS = [
+  {
+    slug: "nlbs-2027-flyer",
+    title: "The NLBS 2027 flyer is out",
+    summary: "Written in the dashboard with a flyer, two pictures and a PDF.",
+    tag: "Announcement",
+    publishedAt: "2026-12-14T09:00:00+01:00",
+    body: ["Share the flyer with your network."],
+    cta: null,
+    cover: {
+      url: `${MEDIA_BASE}/01JFE2EFLYER00000000000001.png`,
+      alt: "NLBS 2027 flyer: Monday 15 March 2027, Eko Convention Centre, Lagos",
+      width: 540,
+      height: 675,
+    },
+    images: [
+      {
+        url: `${MEDIA_BASE}/01JFE2EHALL000000000000002.png`,
+        alt: "The hall before doors open",
+        width: 600,
+        height: 338,
+      },
+      { url: `${MEDIA_BASE}/01JFE2ESTAGE00000000000003.png`, alt: "The main stage", width: 600, height: 338 },
+      // Not on the API's host: the site must drop it.
+      { url: "https://evil.example/blog-media/posts/x.png", alt: "Should never show", width: 10, height: 10 },
+    ],
+    attachments: [
+      {
+        url: `${MEDIA_BASE}/01JFE2EGUIDE00000000000004.pdf`,
+        name: "NLBS 2027 programme",
+        type: "application/pdf",
+        bytes: 245760,
+      },
+    ],
+  },
   {
     slug: "talent-fund-portal-reopens",
     title: "Talent Fund portal reopens for fresh applicants",
@@ -165,8 +237,9 @@ createServer((req, res) => {
     );
   }
   // Blog posts published in the dashboard (central-backend contracts/posts.v1.md).
-  // One good post, one reusing a built-in slug (the site must keep its own),
-  // one malformed item (the site must drop it). Any other slug is a 404, as a
+  // One post with a flyer, pictures and a PDF, one good text-only post, one
+  // reusing a built-in slug (the site must keep its own), one malformed item
+  // (the site must drop it). Any other slug is a 404, as a
   // draft or scheduled post is.
   if (url.pathname === "/api/v1/posts" || url.pathname.startsWith("/api/v1/posts/")) {
     if (req.method === "OPTIONS") {
@@ -193,6 +266,7 @@ createServer((req, res) => {
             summary: p.summary,
             tag: p.tag,
             publishedAt: p.publishedAt,
+            cover: p.cover ?? null,
           })),
         },
         origin,
@@ -203,6 +277,19 @@ createServer((req, res) => {
     return post
       ? send(res, 200, { ok: true, post }, origin)
       : send(res, 404, { ok: false, error: "Post not found." }, origin);
+  }
+  if (req.method === "GET" && url.pathname.startsWith("/blog-media/posts/")) {
+    const file = MEDIA[url.pathname.slice("/blog-media/posts/".length)];
+    if (!file) return send(res, 404, { ok: false });
+    res.writeHead(200, {
+      "Content-Type": file[0],
+      "Content-Length": file[1].length,
+      "X-Content-Type-Options": "nosniff",
+      ...(file[0] === "application/pdf"
+        ? { "Content-Disposition": 'attachment; filename="NLBS 2027 programme.pdf"' }
+        : {}),
+    });
+    return res.end(file[1]);
   }
   if (url.pathname !== "/api/v1/submissions")
     return send(res, 404, { ok: false, error: "Not found." }, origin);

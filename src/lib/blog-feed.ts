@@ -1,5 +1,5 @@
 import type { BlogPost } from "@/data/blog";
-import type { DashboardPost } from "@/lib/central";
+import type { DashboardPost, PostPicture } from "@/lib/central";
 
 /**
  * The /blog list: built-in posts (src/data/blog.ts, prebuilt pages at
@@ -19,6 +19,8 @@ export type FeedItem = {
   /** Milliseconds used to order the list. */
   sortAt: number;
   source: "built-in" | "dashboard";
+  /** The flyer of a dashboard post, shown whole on its card. */
+  cover?: PostPicture;
 };
 
 export const dashboardPostHref = (slug: string) => `/blog/read/?p=${encodeURIComponent(slug)}`;
@@ -59,6 +61,7 @@ export function mergeFeed(builtIn: FeedItem[], dashboard: DashboardPost[] | null
       href: dashboardPostHref(p.slug),
       sortAt: Date.parse(p.publishedAt),
       source: "dashboard",
+      ...(p.cover ? { cover: p.cover } : {}),
     });
   }
   return [...builtIn, ...extra]

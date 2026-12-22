@@ -77,6 +77,7 @@ const EMPTY: Values = {
   devices: "",
   pitch: "",
   consent: false,
+  commitTraining: false,
   acceptTerms: false,
   website: "",
 };
@@ -117,6 +118,7 @@ const STEPS = [
       "devices",
       "pitch",
       "consent",
+      "commitTraining",
       "acceptTerms",
     ],
   },
@@ -550,7 +552,7 @@ export function TalentApplicationForm() {
             <SelectField
               name="referral"
               label="6. Who referred you?"
-              hint="This intake is for FUNAAB, NITDA and BOI referrals and open applicants. NYSC is not part of it."
+              hint="This intake is for FUNAAB, NITDA and BOI referrals and open applicants. NYSC members apply as open applicants."
               required
               options={INTAKE_REFERRAL_OPTIONS}
               placeholder="Select one"
@@ -971,6 +973,30 @@ export function TalentApplicationForm() {
               {errors.consent && (
                 <p id="f-consent-error" className="mt-1.5 text-sm font-medium text-red-700">
                   {errors.consent}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="flex cursor-pointer items-start gap-3 text-sm text-ink/80">
+                <input
+                  id="f-commitTraining"
+                  name="commitTraining"
+                  type="checkbox"
+                  checked={values.commitTraining === true}
+                  onChange={(e) => set("commitTraining", e.target.checked)}
+                  aria-invalid={errors.commitTraining ? true : undefined}
+                  aria-describedby={errors.commitTraining ? "f-commitTraining-error" : undefined}
+                  className="mt-0.5 size-4 shrink-0 accent-navy-950"
+                />
+                <span>
+                  I will complete the Talent Fund training and mentoring, and use the business registration
+                  support if I need it. I understand the Talent Fund is not a direct cash grant.
+                </span>
+              </label>
+              {errors.commitTraining && (
+                <p id="f-commitTraining-error" className="mt-1.5 text-sm font-medium text-red-700">
+                  {errors.commitTraining}
                 </p>
               )}
             </div>

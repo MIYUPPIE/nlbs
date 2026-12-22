@@ -35,7 +35,9 @@ describe("pitch deck", () => {
       "Team",
       "Investment projection",
     ]);
-    expect(applicationAsks.some((a) => /pitch deck as a PDF/.test(a))).toBe(true);
+    expect(applicationAsks.some((a) => /pitch deck: 10 slides or fewer, as a PDF up to 5 MB/.test(a))).toBe(
+      true,
+    );
   });
 
   it("is required", () => {
@@ -107,7 +109,8 @@ describe("pitch deck", () => {
       join(__dirname, "..", "src", "components", "forms", "PitchApplicationForm.tsx"),
       "utf8",
     );
-    expect(form).toContain("<DeckUpload");
+    expect(form).toContain("spec={DECK}");
+    expect(form).toContain("spec={CAC_CERTIFICATE}");
     expect(form).toContain("deckAreas.map");
     expect(form).toContain("<TermsConsent");
   });

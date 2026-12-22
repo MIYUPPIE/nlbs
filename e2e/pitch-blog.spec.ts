@@ -33,9 +33,16 @@ test.describe("Startup Pitch Arena", () => {
     await form.getByLabel(/WhatsApp number/).fill("+234 803 000 1111");
     await form.getByLabel(/Startup name/).fill("FarmLink");
     await form.getByLabel(/Website or social link/).fill("https://farmlink.example");
-    await form.getByLabel(/CAC registration/).selectOption("Registered with CAC");
-    await form.getByLabel(/CAC number/).fill("RC1234567");
+    await form.locator("#f-cacStatus").selectOption("Registered with CAC");
+    await form.getByLabel(/CAC registration number/).fill("RC1234567");
+    await form.locator("#f-cacCertificate").setInputFiles({
+      name: "farmlink-cac.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n% farmlink cac\n%%EOF\n"),
+    });
+    await expect(form.getByTestId("cac-certificate-name")).toHaveText("farmlink-cac.pdf");
     await form.getByLabel(/How old is your startup/).selectOption("1 to 2 years");
+    await form.getByLabel(/We are a business/).check();
     await form.getByLabel(/^Sector/).selectOption("Agritech / Food");
     await form
       .getByLabel(/The problem you solve/)
@@ -49,9 +56,11 @@ test.describe("Startup Pitch Arena", () => {
       .getByRole("textbox", { name: /^Traction/ })
       .fill("1,200 farmers onboarded and 340 paying vendors so far.");
     await form.getByLabel(/Team size/).fill("9");
+    await form.getByLabel(/Funding stage/).selectOption("Seed");
+    await form.getByLabel(/How much are you seeking/).selectOption("₦10 million to ₦100 million");
     await form.getByLabel(/Funding raised/).fill("None yet");
     await form.getByLabel(/Founders and key roles/).fill("Amara (CEO), Tobi (CTO).");
-    await form.getByLabel(/Investment you are seeking/).fill("$250,000 seed");
+    await form.getByLabel(/Investment you are seeking/).fill("₦50 million for equity");
     await form.getByLabel(/What you will use it for/).fill("Cold-chain vans for two new states.");
     await form.getByLabel(/pitch video link/).fill("https://youtu.be/example");
     await form.getByLabel(/will attend NLBS 2027 in person/).check();
@@ -65,7 +74,7 @@ test.describe("Startup Pitch Arena", () => {
     });
     await expect(form.getByTestId("deck-name")).toHaveText("farmlink-deck.pdf");
     const areas = form.getByTestId("deck-areas").getByRole("checkbox");
-    await expect(areas).toHaveCount(5);
+    await expect(areas).toHaveCount(6); // the five areas and "10 slides or fewer"
     for (const box of await areas.all()) await box.check();
     await expect(form.getByTestId("terms-link")).toHaveAttribute("href", /\/terms/);
     await form.getByLabel(/I have read and agree to the/).check();
@@ -81,6 +90,13 @@ test.describe("Startup Pitch Arena", () => {
       termsVersion: expect.any(String),
       deckCovers: ["problem", "solution", "traction", "team", "investment"],
       deck: { name: "farmlink-deck.pdf", type: "application/pdf" },
+      cacCertificate: { name: "farmlink-cac.pdf", type: "application/pdf" },
+      cacStatus: "Registered with CAC",
+      fundingStage: "Seed",
+      fundingBand: "₦10 million to ₦100 million",
+      notForProfit: true,
+      deckSlides: true,
+      licence: "",
     });
     await expect(page.locator('[data-pitch="received"]')).toContainText("Application received");
   });

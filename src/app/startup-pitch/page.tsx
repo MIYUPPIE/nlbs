@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CircleCheck, CircleX, Mail, MessageCircle, Phone } from "lucide-react";
 import { event } from "@/data/event";
 import {
@@ -17,6 +18,7 @@ import {
   pitchContacts as pc,
   pitchDates,
   pitchFees,
+  talentFundFirst,
   telLink,
   waLink,
 } from "@/data/pitch-arena";
@@ -133,6 +135,23 @@ export default function StartupPitchPage() {
                     </li>
                   ))}
                 </ul>
+                <p className="mt-5 text-sm text-ink">
+                  {talentFundFirst}{" "}
+                  <Link
+                    href="/talentnigeria20"
+                    className="font-semibold text-navy-700 underline underline-offset-2"
+                  >
+                    Talent Fund portal
+                  </Link>
+                </p>
+                <p className="mt-3 text-sm">
+                  <Link
+                    href="/eligibility"
+                    className="font-semibold text-navy-700 underline underline-offset-2"
+                  >
+                    Read the official eligibility criteria
+                  </Link>
+                </p>
               </div>
             </div>
           </div>
@@ -236,6 +255,12 @@ export default function StartupPitchPage() {
               <p className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm leading-relaxed text-red-900">
                 <strong className="font-semibold">Say it as it is: </strong>
                 {pitchFees.warning}
+              </p>
+              <p
+                data-testid="fee-deadline"
+                className="mt-4 rounded-2xl border border-line bg-ivory p-5 text-sm leading-relaxed font-semibold text-navy-950"
+              >
+                {pitchFees.deadlineRule}
               </p>
             </div>
             <div>

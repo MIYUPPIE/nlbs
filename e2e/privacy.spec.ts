@@ -10,7 +10,7 @@ test.describe("privacy (NDPA)", () => {
     for (const [name, href] of [
       ["Privacy Policy", "/privacy/"],
       ["Cookie Policy", "/cookies/"],
-      ["Terms of Sale", "/terms/"],
+      ["Terms & Conditions", "/terms/"],
       ["Privacy Request", "/privacy/request/"],
     ]) {
       await expect(legal.getByRole("link", { name })).toHaveAttribute(

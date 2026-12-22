@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Megaphone } from "lucide-react";
 import { talentApplication as t } from "@/data/talent-application";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,14 @@ export function TalentIntakeNotice({
         {!compact && <p className="text-sm text-muted">{i.body}</p>}
         <p className="text-sm text-muted">{i.who}</p>
         <p className="text-sm font-medium text-navy-950">{i.carriedForward}</p>
+        <p className="text-sm">
+          <Link
+            href="/eligibility#talent-fund"
+            className="font-semibold text-navy-700 underline underline-offset-2"
+          >
+            Read the official eligibility criteria
+          </Link>
+        </p>
       </div>
     </aside>
   );

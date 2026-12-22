@@ -55,7 +55,7 @@ describe("the brief's facts", () => {
     expect(pitchFees.exhibition).toBe(250_000);
   });
 
-  it("six eligibility rules and eleven focus sectors", () => {
+  it("six eligibility rules (official criteria, 21 Dec 2026) and eleven focus sectors", () => {
     expect(eligibility).toHaveLength(6);
     expect(focusSectors).toHaveLength(11);
   });
@@ -138,7 +138,7 @@ describe("application form", () => {
     const options = [...form.matchAll(/= \[([\s\S]*?)\] as const/g)].flatMap(([, list]) =>
       [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]),
     );
-    expect(options.length).toBe(4 + 2 + 3 + 5); // ages, CAC, stages, validation
+    expect(options.length).toBe(5 + 2 + 3 + 3 + 3 + 3 + 5); // ages, CAC, funding stages, bands, licence, product stages, validation
     for (const opt of options) expect(php, opt).toContain(`'${opt}'`);
   });
 });

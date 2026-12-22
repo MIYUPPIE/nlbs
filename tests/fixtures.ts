@@ -7,6 +7,15 @@ export const validDeck = {
   data: DECK_BYTES.toString("base64"),
 };
 
+/** A small real PDF, as the CAC certificate picker stores it. */
+const CAC_BYTES = Buffer.from("%PDF-1.4\n%cac certificate\n%%EOF\n");
+export const validCacCertificate = {
+  name: "farmlink-cac.pdf",
+  type: "application/pdf",
+  size: CAC_BYTES.length,
+  data: CAC_BYTES.toString("base64"),
+};
+
 export const validRegistration = {
   fullName: "Ada Obi",
   email: "ada@example.com",
@@ -39,9 +48,12 @@ export const validPitch = {
   startupName: "FarmLink",
   cacStatus: "Registered with CAC",
   cacNumber: "RC1234567",
+  cacCertificate: JSON.stringify(validCacCertificate),
   startupWebsite: "https://farmlink.example",
   startupAge: "1 to 2 years",
   sector: "Agritech / Food",
+  licence: "",
+  notForProfit: "yes",
   problem: "Smallholder farmers lose up to 40 percent of their harvest before reaching buyers.",
   solution: "A USSD and WhatsApp marketplace that books cold-chain pickup and pays within 24 hours.",
   targetMarket: "Smallholder farmers and urban food vendors in Lagos.",
@@ -51,8 +63,10 @@ export const validPitch = {
   traction: "1,200 farmers onboarded and 340 paying vendors, revenue up 18 percent a month.",
   teamSize: "9",
   team: "Amara (CEO), Tobi (CTO), operations and field staff.",
+  fundingStage: "Seed",
+  fundingBand: "₦10 million to ₦100 million",
   fundingRaised: "₦15,000,000 grant",
-  fundingSought: "$250,000 seed",
+  fundingSought: "₦50,000,000 for equity",
   useOfFunds: "Cold-chain vans for two new states and engineering hires.",
   videoUrl: "https://youtu.be/example-pitch",
   deck: JSON.stringify(validDeck),
@@ -61,6 +75,7 @@ export const validPitch = {
   deckTraction: "yes",
   deckTeam: "yes",
   deckInvestment: "yes",
+  deckSlides: "yes",
   attendInPerson: "yes",
   exhibitionFee: "yes",
   accurate: "yes",

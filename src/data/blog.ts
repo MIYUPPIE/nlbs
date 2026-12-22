@@ -1,5 +1,6 @@
 import { contact, event } from "@/data/event";
 import { pitchDates, pitchFees } from "@/data/pitch-arena";
+import { applicantNote, pitchCriteria, talentCriteria } from "@/data/eligibility";
 import { delegateClasses, discountedPrice, naira, pricingWindows } from "@/data/registration-plan";
 import { registrationClosure } from "@/lib/registration-window";
 
@@ -31,6 +32,24 @@ const vip = delegateClasses[0];
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "official-eligibility-criteria-pitch-arena-talent-fund",
+    title: "Official eligibility criteria: Startup Pitch Arena and Nigeria 2.0 Talent Fund",
+    date: "2026-12-21",
+    dateDisplay: "21 December 2026",
+    summary:
+      "Who can apply, what to submit and the key dates. Pitch Arena is for funding-ready startups; Talent Fund is for skills, jobs and business development at idea or early stage.",
+    tag: "Announcement",
+    body: [
+      `${pitchCriteria.title}: ${pitchCriteria.forWhom} ${pitchCriteria.whoCanApply.join(" ")}`,
+      `Not eligible: ${pitchCriteria.notEligible.join("; ")}. Submit ${pitchCriteria.submit.map((s) => s.toLowerCase()).join(", ")}. ${pitchCriteria.closes}`,
+      `The Top 50 are announced on ${pitchDates.top50} by email and on the NLBS 2027 official channels, and must pay the ${pitchFees.exhibitionDisplay} Exhibition Fee by ${pitchDates.exhibitionFee}. ${pitchFees.deadlineRule}`,
+      `${talentCriteria.title}: ${talentCriteria.forWhom} ${talentCriteria.target} Open to ${talentCriteria.whoCanApply[0].replace("Nigerian youth", "Nigerians")}: ${talentCriteria.whoCanApply[1].toLowerCase()}. ${talentCriteria.nysc}`,
+      `Applications: ${talentCriteria.window} Shortlisting in February 2027, training and mentoring from March 2027, and the unveil and showcase at NLBS 2027 on ${pitchDates.live}. ${talentCriteria.fee}`,
+      `${applicantNote.route}`,
+    ],
+    cta: { label: "Read the full criteria", href: "/eligibility" },
+  },
+  {
     slug: "startup-pitch-arena-applications-open",
     title: "NLBS 2027 Startup Pitch Arena: applications are open",
     date: "2026-12-09",
@@ -41,7 +60,7 @@ export const blogPosts: BlogPost[] = [
     body: [
       "The NLBS 2027 Startup Pitch Arena is where serious founders meet serious investors: in one room, on one stage, on one day.",
       `Applications are free and open now until ${pitchDates.deadline}. The Top 50 startups are announced on ${pitchDates.top50} and exhibit at ${event.venue.name}. From them, judges select the Top 10, announced on ${pitchDates.top10}, to pitch live on the main stage on ${pitchDates.live}: 5 minutes pitch and 5 minutes Q&A.`,
-      `Startups registered in Nigeria (or with a CAC application in progress), between 0 and 5 years old, with a working product and evidence of market validation, in one of eleven focus sectors, can apply. The Top 50 pay a mandatory ${pitchFees.exhibitionDisplay} Exhibition Fee, which covers a booth, a brochure profile and 2 Delegate Passes.`,
+      `Startups registered with CAC, at least 6 months and no more than 5 years old, at pre-seed or seed stage, with a working product and early traction, seeking ₦10 million to ₦100 million, in one of eleven focus sectors, can apply (see the official eligibility criteria). The Top 50 pay a mandatory ${pitchFees.exhibitionDisplay} Exhibition Fee by ${pitchDates.exhibitionFee}, which covers a booth, a brochure profile and 2 Delegate Passes.`,
       "There are no cash prizes and no 1st, 2nd or 3rd positions. We do not sell dreams. We create access. Your prize is the investor in the room.",
     ],
     cta: { label: "Read the full brief and apply", href: "/startup-pitch" },

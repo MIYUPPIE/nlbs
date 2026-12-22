@@ -68,11 +68,12 @@ export const universityProgramme = {
         "Final-year students and 2023 to 2026 graduates, with at least half of your nominees women. Each student applies and consents for themselves.",
     },
   ],
+  /** The 2027 cohort process (official eligibility criteria, convener, 21 Dec 2026). */
   timeline: [
-    { label: "Confirm participation", value: "By 15 October 2026" },
-    { label: "Student applications close", value: "10 November 2026 (extended)" },
-    { label: "Screening", value: "November 2026" },
-    { label: "Training starts", value: "January 2027" },
+    { label: "Student applications (2027 cohort)", value: "1 to 31 January 2027" },
+    { label: "Shortlisting", value: "February 2027" },
+    { label: "Training and mentoring begin", value: "March 2027" },
+    { label: "Unveil and showcase at NLBS 2027", value: "15 March 2027" },
   ],
   /** Shown instead of a number while the backend is unreachable: never a made-up count. */
   countUnavailable: "Live numbers are unavailable right now.",

@@ -10,6 +10,7 @@ import { Container } from "@/components/ui/Container";
 import { GoldButton } from "@/components/ui/GoldButton";
 import { fetchDashboardPost, type DashboardPost } from "@/lib/central";
 import { dashboardPostHref } from "@/lib/blog-feed";
+import { PostAttachments, PostCover, PostGallery } from "@/components/blog/PostMedia";
 
 export type ReadState = { kind: "loading" } | { kind: "missing" } | { kind: "ready"; post: DashboardPost };
 
@@ -61,6 +62,7 @@ export function ReadPostLayout({
               )}
               {post && (
                 <>
+                  {post.cover && <PostCover picture={post.cover} />}
                   <p className="text-sm text-muted">
                     Published <time dateTime={post.date}>{post.dateDisplay}</time>
                   </p>
@@ -69,6 +71,8 @@ export function ReadPostLayout({
                       <p key={i}>{para}</p>
                     ))}
                   </div>
+                  {post.images && <PostGallery images={post.images} />}
+                  {post.attachments && <PostAttachments files={post.attachments} />}
                   {post.cta && (
                     <GoldButton href={post.cta.href} size="lg" className="mt-10">
                       {post.cta.label}

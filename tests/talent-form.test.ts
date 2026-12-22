@@ -54,6 +54,7 @@ export const validSkills = {
   pitch:
     "I teach myself every night after work and I finish what I start. Give me the tools and I will build solutions.",
   consent: true,
+  commitTraining: true,
   acceptTerms: true,
   website: "",
 };

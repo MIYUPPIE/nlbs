@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { deckAreas, focusSectors, pitchDates, pitchFees } from "@/data/pitch-arena";
+import {
+  deckAreas,
+  focusSectors,
+  pitchDates,
+  pitchFees,
+  regulatedSectors,
+  talentFundFirst,
+} from "@/data/pitch-arena";
 import { TERMS_REQUIRED } from "@/lib/terms";
 
 /**
@@ -17,6 +24,11 @@ import { TERMS_REQUIRED } from "@/lib/terms";
  * each of the five areas it covers (`deckAreas`). The form keeps the deck as
  * a JSON string in its values (every value is a string); pitchPayload turns
  * it back into the object the backend stores.
+ *
+ * Official eligibility criteria (convener, 21 Dec 2026): CAC registered and at
+ * least 6 months old, pre-seed or seed, seeking ₦10 million to ₦100 million, a
+ * licence in regulated sectors, not an NGO, church or political campaign, a CAC
+ * certificate (PDF up to 2 MB, `cacCertificate`) and a deck of 10 slides or fewer.
  */
 
 export const DECK_MAX_BYTES = 5 * 1024 * 1024;
@@ -62,6 +74,51 @@ export function deckFileProblem(file: { type: string; size: number; name: string
   return null;
 }
 
+export const CAC_MAX_BYTES = 2 * 1024 * 1024;
+export const CAC_REQUIRED = "Upload your CAC certificate as a PDF (2 MB or smaller).";
+export const CAC_NOT_PDF =
+  "Your CAC certificate must be a PDF. Download it from the CAC portal, or scan it to PDF.";
+export const CAC_TOO_BIG = "Your CAC certificate must be 2 MB or smaller.";
+
+/** A PDF upload as the form stores it ({name, type, size, data}), with its own limit and messages. */
+export function pdfSchema(maxBytes: number, notPdf: string, tooBig: string) {
+  return z.object({
+    name: z.string().min(1).max(200),
+    type: z.literal("application/pdf", { error: notPdf }),
+    size: z.number().int().positive().max(maxBytes, tooBig),
+    data: z
+      .string()
+      .refine(looksLikePdf, notPdf)
+      .refine((d) => base64Bytes(d) <= maxBytes, tooBig),
+  });
+}
+
+export const cacCertificateSchema = pdfSchema(CAC_MAX_BYTES, CAC_NOT_PDF, CAC_TOO_BIG);
+
+/** Parses a stored PDF upload (a JSON string) against a schema; null if empty or malformed. */
+export function parsePdf(raw: string | undefined, schema: z.ZodType<DeckUpload>): DeckUpload | null {
+  if (!raw) return null;
+  try {
+    const r = schema.safeParse(JSON.parse(raw));
+    return r.success ? r.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Why a chosen file cannot be uploaded, before it is read; null if fine. */
+export function pdfFileProblem(
+  file: { type: string; size: number; name: string },
+  maxBytes: number,
+  notPdf: string,
+  tooBig: string,
+): string | null {
+  const pdf = file.type === "application/pdf" || (file.type === "" && /\.pdf$/i.test(file.name));
+  if (!pdf) return notPdf;
+  if (file.size > maxBytes) return tooBig;
+  return null;
+}
+
 /** Form field name for each area's tick box, e.g. deckProblem. */
 export const deckFieldName = (key: string) => `deck${key[0].toUpperCase()}${key.slice(1)}`;
 export const DECK_FIELDS = deckAreas.map((a) => deckFieldName(a.key));
@@ -81,8 +138,34 @@ export function isPitchOpen(now: number, override?: string): boolean {
   return now < pitchClosesAtMs;
 }
 
-export const startupAges = ["Under 1 year", "1 to 2 years", "3 to 5 years", "More than 5 years"] as const;
-export const cacStatuses = ["Registered with CAC", "CAC registration in progress"] as const;
+/** The first and last fail the criteria (at least 6 months old; no more than 5 years). */
+export const startupAges = [
+  "Under 6 months",
+  "6 to 12 months",
+  "1 to 2 years",
+  "3 to 5 years",
+  "More than 5 years",
+] as const;
+/** Only a registered startup is eligible (criteria, 21 Dec 2026); the second option explains why. */
+export const cacStatuses = [
+  "Registered with CAC",
+  "Not registered yet, or registration in progress",
+] as const;
+/** Pre-seed or seed only. */
+export const fundingStages = ["Pre-seed", "Seed", "Series A or later"] as const;
+/** ₦10 million to ₦100 million only. */
+export const fundingBands = [
+  "Below ₦10 million",
+  "₦10 million to ₦100 million",
+  "Above ₦100 million",
+] as const;
+/** Asked only in regulated sectors (fintech, health, education). The last is not eligible. */
+export const licenceStatuses = [
+  "Yes, we hold the licence or approval our sector needs",
+  "Not required for what we do",
+  "No, not yet",
+] as const;
+export const isRegulatedSector = (sector: string) => (regulatedSectors as readonly string[]).includes(sector);
 export const productStages = [
   "Working prototype / MVP with evidence of testing",
   "Live product or service with customers",
@@ -98,7 +181,14 @@ export const validationTypes = [
 
 /** Answers that fail the brief's "who can apply" rules, with the reason shown to the founder. */
 export const INELIGIBLE: Record<string, string> = {
-  startupAge: "The Pitch Arena is for startups between 0 and 5 years old.",
+  cacStatus: `The Pitch Arena is for startups registered with CAC. ${talentFundFirst}`,
+  startupAgeYoung: "The Pitch Arena is for startups at least 6 months old.",
+  startupAge: "The Pitch Arena is for startups no more than 5 years old.",
+  fundingStage: "The Pitch Arena is for pre-seed and seed stage startups.",
+  fundingBand:
+    "The Pitch Arena is for startups seeking ₦10 million to ₦100 million in investment or partnership.",
+  licence:
+    "Startups in fintech, health or education need the licence or approval their sector requires before they apply.",
   productStage:
     "The Pitch Arena needs a product or service that is already built: at least a working prototype or MVP with evidence of testing.",
   validation:
@@ -142,21 +232,47 @@ export const pitchApplicationSchema = z
     whatsapp: phone("WhatsApp number"),
     // Startup
     startupName: req("Startup name", 120),
-    cacStatus: z.enum(cacStatuses, { error: "Select your CAC status." }),
-    cacNumber: req("CAC number or application reference", 40),
+    // Ineligible answers fail on the field itself, so the founder sees why at once, not after the whole form.
+    cacStatus: z
+      .enum(cacStatuses, { error: "Select your CAC status." })
+      .refine((v) => v === "Registered with CAC", INELIGIBLE.cacStatus),
+    cacNumber: req("CAC registration number", 40),
+    cacCertificate: z
+      .string({ error: CAC_REQUIRED })
+      .min(1, CAC_REQUIRED)
+      .superRefine((raw, ctx) => {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          ctx.addIssue({ code: "custom", message: CAC_REQUIRED });
+          return;
+        }
+        const r = cacCertificateSchema.safeParse(parsed);
+        if (!r.success) ctx.addIssue({ code: "custom", message: r.error.issues[0]?.message ?? CAC_NOT_PDF });
+      }),
     startupWebsite: req("Website or social link", 300).refine(
       isHttpUrl,
       "Enter a full link, starting with https://",
     ),
-    startupAge: z.enum(startupAges, { error: "Select how old your startup is." }),
+    startupAge: z
+      .enum(startupAges, { error: "Select how old your startup is." })
+      .refine((v) => v !== "Under 6 months", INELIGIBLE.startupAgeYoung)
+      .refine((v) => v !== "More than 5 years", INELIGIBLE.startupAge),
     sector: z.enum(focusSectors, { error: "Select your sector." }),
+    licence: z.enum(licenceStatuses).or(z.literal("")).optional(),
+    notForProfit: yes("Confirm your startup is a business, not an NGO, church or political campaign."),
     // The business
     problem: long("The problem you solve"),
     solution: long("Your solution"),
     targetMarket: long("Your target market", 10, 800),
     businessModel: long("Your business model"),
-    productStage: z.enum(productStages, { error: "Select your product stage." }),
-    validation: z.enum(validationTypes, { error: "Select your market validation." }),
+    productStage: z
+      .enum(productStages, { error: "Select your product stage." })
+      .refine((v) => v !== "Idea only, not built yet", INELIGIBLE.productStage),
+    validation: z
+      .enum(validationTypes, { error: "Select your market validation." })
+      .refine((v) => v !== "None yet", INELIGIBLE.validation),
     traction: long("Your traction"),
     // Team
     teamSize: req("Team size", 6).refine(
@@ -165,6 +281,12 @@ export const pitchApplicationSchema = z
     ),
     team: long("Your team", 10, 1000),
     // Funding
+    fundingStage: z
+      .enum(fundingStages, { error: "Select your funding stage." })
+      .refine((v) => v !== "Series A or later", INELIGIBLE.fundingStage),
+    fundingBand: z
+      .enum(fundingBands, { error: "Select how much you are seeking." })
+      .refine((v) => v === "₦10 million to ₦100 million", INELIGIBLE.fundingBand),
     fundingRaised: req("Funding raised so far", 120),
     fundingSought: req("Investment you are seeking", 120),
     useOfFunds: long("What you will use it for"),
@@ -192,20 +314,28 @@ export const pitchApplicationSchema = z
     deckTraction: yes("Confirm your deck covers your traction and customers."),
     deckTeam: yes("Confirm your deck covers your team."),
     deckInvestment: yes("Confirm your deck covers your investment projection."),
+    deckSlides: yes("Confirm your deck is 10 slides or fewer."),
     // Commitments (all required by the brief)
     attendInPerson: yes("Your Founder / CEO must attend in person on 15 March 2027 and pitch if selected."),
-    exhibitionFee: yes(`The Top 50 must pay the ${pitchFees.exhibitionDisplay} Exhibition Fee and exhibit.`),
+    exhibitionFee: yes(
+      `The Top 50 must pay the ${pitchFees.exhibitionDisplay} Exhibition Fee by ${pitchDates.exhibitionFee} and exhibit.`,
+    ),
     accurate: yes("Please confirm the information is accurate."),
     acceptTerms: yes(TERMS_REQUIRED),
     website: z.string().max(0).optional().or(z.literal("")),
   })
   .superRefine((d, ctx) => {
-    if (d.startupAge === "More than 5 years")
-      ctx.addIssue({ code: "custom", path: ["startupAge"], message: INELIGIBLE.startupAge });
-    if (d.productStage === "Idea only, not built yet")
-      ctx.addIssue({ code: "custom", path: ["productStage"], message: INELIGIBLE.productStage });
-    if (d.validation === "None yet")
-      ctx.addIssue({ code: "custom", path: ["validation"], message: INELIGIBLE.validation });
+    // The licence depends on the sector, so it is checked once both are valid.
+    if (isRegulatedSector(d.sector)) {
+      if (!d.licence)
+        ctx.addIssue({
+          code: "custom",
+          path: ["licence"],
+          message: "Tell us if you hold your sector's licence.",
+        });
+      else if (d.licence === "No, not yet")
+        ctx.addIssue({ code: "custom", path: ["licence"], message: INELIGIBLE.licence });
+    }
   });
 
 export type PitchApplication = z.infer<typeof pitchApplicationSchema>;
@@ -218,9 +348,12 @@ export const emptyPitchApplication: Record<string, string> = {
   startupName: "",
   cacStatus: "",
   cacNumber: "",
+  cacCertificate: "",
   startupWebsite: "",
   startupAge: "",
   sector: "",
+  licence: "",
+  notForProfit: "",
   problem: "",
   solution: "",
   targetMarket: "",
@@ -230,6 +363,8 @@ export const emptyPitchApplication: Record<string, string> = {
   traction: "",
   teamSize: "",
   team: "",
+  fundingStage: "",
+  fundingBand: "",
   fundingRaised: "",
   fundingSought: "",
   useOfFunds: "",
@@ -240,6 +375,7 @@ export const emptyPitchApplication: Record<string, string> = {
   deckTraction: "",
   deckTeam: "",
   deckInvestment: "",
+  deckSlides: "",
   attendInPerson: "",
   exhibitionFee: "",
   accurate: "",
@@ -266,6 +402,10 @@ export function pitchPayload(d: PitchApplication): Record<string, unknown> {
     deckTraction,
     deckTeam,
     deckInvestment,
+    deckSlides,
+    cacCertificate,
+    notForProfit,
+    licence,
     ...rest
   } = d;
   const ticks: Record<string, string> = { deckProblem, deckSolution, deckTraction, deckTeam, deckInvestment };
@@ -273,6 +413,11 @@ export function pitchPayload(d: PitchApplication): Record<string, unknown> {
     ...rest,
     teamSize: Number(teamSize),
     deck: parseDeck(deck),
+    deckSlides: deckSlides === "yes",
+    cacCertificate: parsePdf(cacCertificate, cacCertificateSchema),
+    notForProfit: notForProfit === "yes",
+    // Asked only in regulated sectors; sent empty otherwise.
+    licence: isRegulatedSector(d.sector) ? (licence ?? "") : "",
     deckCovers: deckAreas.filter((a) => ticks[deckFieldName(a.key)] === "yes").map((a) => a.key),
     attendInPerson: attendInPerson === "yes",
     exhibitionFee: exhibitionFee === "yes",

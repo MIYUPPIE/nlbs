@@ -26,8 +26,15 @@ export const pitchDates = {
   applicationsOpen: "Now",
   deadlineIso: "2027-02-28",
   deadline: "28 February 2027",
+  deadlineTime: "11:59 PM WAT",
   top50Iso: "2027-03-05",
   top50: "5 March 2027",
+  /**
+   * Convener's confirmed timeline (21 Dec 2026): the Top 50 pay the Exhibition Fee by
+   * 10 March 2027. No extension and no late payment; an unpaid slot goes to a waitlisted startup.
+   */
+  exhibitionFeeIso: "2027-03-10",
+  exhibitionFee: "10 March 2027",
   top10Iso: "2027-03-10",
   top10: "10 March 2027",
   liveIso: "2027-03-15",
@@ -37,11 +44,20 @@ export const pitchDates = {
 
 export const keyDates: { milestone: string; date: string; iso?: string; highlight?: boolean }[] = [
   { milestone: "Applications open", date: pitchDates.applicationsOpen },
-  { milestone: "Application deadline", date: pitchDates.deadline, iso: pitchDates.deadlineIso },
   {
-    milestone: "Top 50 announcement and Exhibition Fee deadline",
+    milestone: "Application deadline",
+    date: `${pitchDates.deadline}, ${pitchDates.deadlineTime}`,
+    iso: pitchDates.deadlineIso,
+  },
+  {
+    milestone: "Top 50 announced by email and on the NLBS 2027 official channels",
     date: pitchDates.top50,
     iso: pitchDates.top50Iso,
+  },
+  {
+    milestone: "Exhibition Fee deadline for the Top 50 (₦250,000, no extension)",
+    date: pitchDates.exhibitionFee,
+    iso: pitchDates.exhibitionFeeIso,
   },
   { milestone: "Top 10 announcement", date: pitchDates.top10, iso: pitchDates.top10Iso },
   {
@@ -68,21 +84,36 @@ export const focusSectors = [
 
 export type FocusSector = (typeof focusSectors)[number];
 
-/** Who can apply: all six must be true. */
+/**
+ * Who can apply: all six must be true. Official eligibility criteria (convener, 21 Dec 2026),
+ * plus the age limit and focus sectors kept from the 9 Dec brief. The form enforces each one
+ * (src/lib/pitch-form.ts INELIGIBLE, mirrored by the backend's PitchApplicationForm).
+ */
 export const eligibility = [
-  "Your startup is registered in Nigeria (CAC), or you are in the process of registration with proof of application.",
-  "Your startup is between 0 and 5 years old.",
-  "You have a product or service that is already built, not just an idea on paper. Minimum: a working prototype or MVP with evidence of testing.",
-  "You have at least one paying customer, pilot user, or signed LOI / MOU, or clear evidence of market validation.",
-  "Your Founder / CEO is available to attend NLBS 2027 in person on 15 March 2027 in Lagos, and to pitch live if selected for the Top 10.",
-  "Your startup operates in one of our focus sectors.",
+  "Your startup is registered in Nigeria with CAC and is at least 6 months old.",
+  "You are at pre-seed or seed stage, with a working product or prototype and early traction: at least one paying customer, pilot user or signed LOI / MOU, or clear evidence of market validation.",
+  "Your Founder / CEO is available to pitch in person in Lagos on 15 March 2027.",
+  "You are seeking ₦10 million to ₦100 million in investment or partnership.",
+  "Your startup is no more than 5 years old and operates in one of our focus sectors.",
+  "If you are in a regulated sector (fintech, health or education), you hold the licence or approval it needs.",
 ] as const;
 
+/** Not eligible (official eligibility criteria, 21 Dec 2026, and the 9 Dec brief). */
 export const cannotApply = [
-  "Ideas with no prototype, no product and no market validation",
+  "Unregistered businesses and ideas only",
+  "Pre-revenue concepts with no prototype",
+  "NGOs, churches and political campaigns",
+  "Businesses in regulated sectors (fintech, health, education) without the licence they need",
   "Startups that cannot attend in person on 15 March 2027",
   "Startups that refuse to exhibit or pay the Exhibition Fee",
 ] as const;
+
+/** Sectors where the founder must confirm a licence (criteria: fintech, health, education). */
+export const regulatedSectors = ["Fintech", "HealthTech", "EdTech / TalentTech"] as const;
+
+/** Unregistered or pre-revenue founders are pointed here (criteria, "Important note for applicants"). */
+export const talentFundFirst =
+  "Pitch Arena is for funding-ready startups. If you are unregistered or pre-revenue, please apply for the Nigeria 2.0 Talent Fund first.";
 
 export const applySteps: { title: string; detail: string }[] = [
   {
@@ -96,7 +127,7 @@ export const applySteps: { title: string; detail: string }[] = [
   {
     title: "Top 50 selection",
     detail:
-      "The Top 50 startups are selected to exhibit at NLBS 2027. All Top 50 must confirm and pay the Exhibition Fee.",
+      "The Top 50 startups are announced on 5 March 2027, by email and on the NLBS 2027 official channels, and exhibit at NLBS 2027. All Top 50 must pay the ₦250,000 Exhibition Fee by 10 March 2027. No extension and no late payment: a slot not paid for by then is offered to a waitlisted startup.",
   },
   {
     title: "Top 10 selection",
@@ -113,14 +144,14 @@ export const applySteps: { title: string; detail: string }[] = [
 /** What the form asks for (step 1 of the brief). */
 export const applicationAsks = [
   "Founder name(s), phone, WhatsApp, email",
-  "Startup name, CAC number, website / socials",
+  "Startup name, CAC number and your CAC certificate (PDF, up to 2 MB), website / socials",
   "Sector, the problem you solve, your solution, target market",
   "Business model: how you make money",
   "Traction: customers, revenue, pilots, partnerships",
   "Team: founders, team size, key roles",
-  "Funding: how much raised, how much you are seeking, what you will use it for",
+  "Funding: your stage, how much raised, how much you are seeking (₦10 million to ₦100 million), what you will use it for",
   "A 2-minute pitch video (a phone video is fine: clear audio, founder speaking)",
-  "Your pitch deck as a PDF (up to 5 MB), covering the five areas below",
+  "Your pitch deck: 10 slides or fewer, as a PDF up to 5 MB, covering the five areas below",
 ] as const;
 
 /**
@@ -191,7 +222,7 @@ export const pitchFees = {
   application: "Free",
   exhibition: 250_000,
   exhibitionDisplay: "₦250,000",
-  exhibitionWho: "Top 50 only, mandatory. No exceptions.",
+  exhibitionWho: "Top 50 only, mandatory. Pay by 10 March 2027. No exceptions.",
   covers: [
     "1 exhibition booth space at NLBS 2027 (shared / standard allocation for the Top 50)",
     "Your startup profile in the Official Summit Brochure",
@@ -200,6 +231,8 @@ export const pitchFees = {
   ],
   warning:
     "Failure to pay the Exhibition Fee, or failure to prepare for the exhibition, means automatic disqualification. It is a sign of non-investment readiness. If you cannot invest ₦250,000 in exhibiting your own business, investors will not trust you with ₦5,000,000.",
+  deadlineRule:
+    "Pay by 10 March 2027. There will be no extension and no late payment. Teams who do not pay by 10 March 2027 forfeit their slot, which is offered to a waitlisted startup.",
 } as const;
 
 export const benefitsTop50 = [

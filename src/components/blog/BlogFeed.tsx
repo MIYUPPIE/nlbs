@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { fetchDashboardPosts } from "@/lib/central";
 import { mergeFeed, type FeedItem } from "@/lib/blog-feed";
+import { PostPictureImg } from "@/components/blog/PostMedia";
 
 /**
  * The /blog list. The built-in posts are in the page's HTML; posts published
@@ -25,9 +26,10 @@ export function BlogFeed({ builtIn }: { builtIn: FeedItem[] }) {
 
   return (
     <ol className="space-y-5 lg:col-span-8" data-testid="blog-feed">
-      {items.map((p) => (
+      {items.map((p, i) => (
         <li key={p.slug} data-source={p.source}>
           <article className="group relative rounded-3xl border border-line bg-white p-8 transition-colors hover:border-gold-ink">
+            {p.cover && <PostPictureImg picture={p.cover} eager={i === 0} className="mb-6 max-h-[32rem]" />}
             <p className="flex items-center gap-3 text-xs font-semibold tracking-[0.16em] text-gold-ink uppercase">
               {p.tag}
               <span aria-hidden="true">·</span>

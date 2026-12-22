@@ -2,12 +2,32 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CircleAlert, CircleCheck, FileText, LoaderCircle, Lock, Upload, X } from "lucide-react";
-import { deckAreas, focusSectors, pitchContacts, pitchDates, pitchFees } from "@/data/pitch-arena";
 import {
+  deckAreas,
+  focusSectors,
+  pitchContacts,
+  pitchDates,
+  pitchFees,
+  talentFundFirst,
+} from "@/data/pitch-arena";
+import {
+  CAC_MAX_BYTES,
+  CAC_NOT_PDF,
+  CAC_TOO_BIG,
+  cacCertificateSchema,
   cacStatuses,
+  DECK_MAX_BYTES,
+  DECK_NOT_PDF,
+  DECK_TOO_BIG,
   deckFieldName,
-  deckFileProblem,
-  parseDeck,
+  deckSchema,
+  fundingBands,
+  fundingStages,
+  INELIGIBLE,
+  isRegulatedSector,
+  licenceStatuses,
+  parsePdf,
+  pdfFileProblem,
   emptyPitchApplication,
   isPitchOpen,
   pitchApplicationSchema,
@@ -23,6 +43,7 @@ import { useHydrated } from "@/components/hooks/useHydrated";
 import { PrivacyNotice } from "@/components/legal/PrivacyNotice";
 import { TermsConsent } from "@/components/legal/TermsConsent";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 import { sendForm } from "@/lib/outgoing";
 
 const noopSubscribe = () => () => {};
@@ -92,29 +113,71 @@ function readBase64(file: File): Promise<string> {
   });
 }
 
+type PdfSpec = {
+  /** Form field name; the input id is f-<name>. */
+  name: "deck" | "cacCertificate";
+  label: string;
+  maxBytes: number;
+  notPdf: string;
+  tooBig: string;
+  schema: typeof deckSchema | typeof cacCertificateSchema;
+  choose: string;
+  hint: string;
+  removeLabel: string;
+};
+
+const DECK: PdfSpec = {
+  name: "deck",
+  label: "Pitch deck",
+  maxBytes: DECK_MAX_BYTES,
+  notPdf: DECK_NOT_PDF,
+  tooBig: DECK_TOO_BIG,
+  schema: deckSchema,
+  choose: "Choose your deck (PDF)",
+  hint: "10 slides or fewer. Export it from PowerPoint, Keynote or Google Slides as a PDF. It must cover the five areas below.",
+  removeLabel: "Remove the deck",
+};
+
+const CAC_CERTIFICATE: PdfSpec = {
+  name: "cacCertificate",
+  label: "CAC certificate",
+  maxBytes: CAC_MAX_BYTES,
+  notPdf: CAC_NOT_PDF,
+  tooBig: CAC_TOO_BIG,
+  schema: cacCertificateSchema,
+  choose: "Choose your CAC certificate (PDF)",
+  hint: "Download it from the CAC portal, or scan it to PDF.",
+  removeLabel: "Remove the CAC certificate",
+};
+
 /**
- * The pitch deck: one PDF up to 5 MB. Stored in the form as a JSON string
- * (src/lib/pitch-form.ts parseDeck). Checks type and size before reading,
- * so a 40 MB file is refused at once instead of freezing the page.
+ * One PDF upload (the deck, or the CAC certificate). Stored in the form as a
+ * JSON string (src/lib/pitch-form.ts parsePdf). Checks type and size before
+ * reading, so a 40 MB file is refused at once instead of freezing the page.
  */
-function DeckUpload({
+function PdfUpload({
+  spec,
   value,
   error,
+  className,
   onChange,
   onError,
 }: {
+  spec: PdfSpec;
   value: string;
   error?: string;
+  className?: string;
   onChange: (name: string, value: string) => void;
   onError: (message: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
-  const deck = parseDeck(value);
+  const file = parsePdf(value, spec.schema);
+  const id = `f-${spec.name}`;
 
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
-    const problem = deckFileProblem(file);
+  const pick = async (picked: File | undefined) => {
+    if (!picked) return;
+    const problem = pdfFileProblem(picked, spec.maxBytes, spec.notPdf, spec.tooBig);
     if (problem) {
       onError(problem);
       if (inputRef.current) inputRef.current.value = "";
@@ -122,8 +185,11 @@ function DeckUpload({
     }
     setReading(true);
     try {
-      const data = await readBase64(file);
-      onChange("deck", JSON.stringify({ name: file.name, type: "application/pdf", size: file.size, data }));
+      const data = await readBase64(picked);
+      onChange(
+        spec.name,
+        JSON.stringify({ name: picked.name, type: "application/pdf", size: picked.size, data }),
+      );
     } catch {
       onError("We could not read that file. Please try again.");
     } finally {
@@ -132,36 +198,42 @@ function DeckUpload({
   };
 
   return (
-    <div data-testid="deck-upload">
+    <div data-testid={`${spec.name === "deck" ? "deck" : "cac-certificate"}-upload`} className={className}>
       <p className="mb-2 text-sm font-semibold text-navy-950">
-        Pitch deck <span className="font-normal text-muted">(PDF, max 5 MB)</span>
+        {spec.label}{" "}
+        <span className="font-normal text-muted">
+          (PDF, max {Math.round(spec.maxBytes / 1024 / 1024)} MB)
+        </span>
         <span className="text-gold-ink" aria-hidden="true">
           {" "}
           *
         </span>
       </p>
-      {deck ? (
+      {file ? (
         <div className="flex items-center gap-3 rounded-xl border border-line bg-ivory px-4 py-3">
           <FileText aria-hidden="true" className="size-5 text-gold-ink" />
-          <span className="min-w-0 flex-1 truncate text-sm text-navy-950" data-testid="deck-name">
-            {deck.name}
+          <span
+            className="min-w-0 flex-1 truncate text-sm text-navy-950"
+            data-testid={spec.name === "deck" ? "deck-name" : "cac-certificate-name"}
+          >
+            {file.name}
           </span>
-          <span className="text-xs text-muted">{Math.ceil(deck.size / 1024)} KB</span>
+          <span className="text-xs text-muted">{Math.ceil(file.size / 1024)} KB</span>
           <button
             type="button"
             onClick={() => {
-              onChange("deck", "");
+              onChange(spec.name, "");
               if (inputRef.current) inputRef.current.value = "";
             }}
             className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-white hover:text-navy-950"
           >
             <X aria-hidden="true" className="size-4" />
-            <span className="sr-only">Remove the deck</span>
+            <span className="sr-only">{spec.removeLabel}</span>
           </button>
         </div>
       ) : (
         <label
-          htmlFor="f-deck"
+          htmlFor={id}
           className={cn(
             "flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-6 text-sm font-semibold text-navy-950 hover:border-gold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-navy-700/30",
             error ? "border-red-600" : "border-navy-950/25",
@@ -172,25 +244,25 @@ function DeckUpload({
           ) : (
             <Upload aria-hidden="true" className="size-4 text-gold-ink" />
           )}
-          {reading ? "Reading your deck…" : "Choose your deck (PDF)"}
+          {reading ? "Reading your file…" : spec.choose}
           <input
             ref={inputRef}
-            id="f-deck"
-            name="deck"
+            id={id}
+            name={spec.name}
             type="file"
             accept="application/pdf,.pdf"
             className="sr-only"
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "f-deck-error" : "f-deck-hint"}
+            aria-describedby={error ? `${id}-error` : `${id}-hint`}
             onChange={(e) => pick(e.target.files?.[0])}
           />
         </label>
       )}
-      <p id="f-deck-hint" className="mt-1.5 text-sm text-muted">
-        Export it from PowerPoint, Keynote or Google Slides as a PDF. It must cover the five areas below.
+      <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted">
+        {spec.hint}
       </p>
       {error && (
-        <p id="f-deck-error" className="mt-1.5 text-sm font-medium text-red-700">
+        <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-red-700">
           {error}
         </p>
       )}
@@ -373,12 +445,31 @@ function OpenForm() {
           />
           <TextField
             name="cacNumber"
-            label="CAC number or application reference"
-            hint="In progress? Give your CAC application reference as proof."
+            label="CAC registration number"
+            hint="Your RC or BN number."
             required
             value={v.cacNumber}
             error={e.cacNumber}
             {...field}
+          />
+          {v.cacStatus && v.cacStatus !== "Registered with CAC" && (
+            <p className="text-sm text-muted sm:col-span-2" data-testid="talent-fund-first">
+              {talentFundFirst}{" "}
+              <Link
+                href="/talentnigeria20"
+                className="font-semibold text-navy-700 underline underline-offset-2"
+              >
+                Apply for the Talent Fund
+              </Link>
+            </p>
+          )}
+          <PdfUpload
+            spec={CAC_CERTIFICATE}
+            value={v.cacCertificate}
+            error={e.cacCertificate}
+            className="sm:col-span-2"
+            onChange={form.setField}
+            onError={(message) => form.setErrors((old) => ({ ...old, cacCertificate: message }))}
           />
           <SelectField
             name="startupAge"
@@ -400,6 +491,35 @@ function OpenForm() {
             error={e.sector}
             {...field}
           />
+          {isRegulatedSector(v.sector) && (
+            <SelectField
+              name="licence"
+              label="Do you hold the licence or approval your sector needs?"
+              hint="Fintech, health and education are regulated, for example by the CBN, NAFDAC or the Ministry of Education."
+              required
+              options={licenceStatuses}
+              placeholder="Select"
+              value={v.licence}
+              error={e.licence}
+              className="sm:col-span-2"
+              {...field}
+            />
+          )}
+          {isRegulatedSector(v.sector) && v.licence === "No, not yet" && !e.licence && (
+            <p className="text-sm font-medium text-red-700 sm:col-span-2" data-testid="licence-needed">
+              {INELIGIBLE.licence}
+            </p>
+          )}
+        </div>
+        <div className="rounded-2xl bg-ivory p-5">
+          <Commitment
+            name="notForProfit"
+            checked={v.notForProfit === "yes"}
+            error={e.notForProfit}
+            {...field}
+          >
+            We are a business. We are not an NGO, a church or other religious body, or a political campaign.
+          </Commitment>
         </div>
       </fieldset>
 
@@ -508,9 +628,31 @@ function OpenForm() {
             className="sm:col-span-2"
             {...field}
           />
+          <SelectField
+            name="fundingStage"
+            label="Funding stage"
+            required
+            options={fundingStages}
+            placeholder="Select"
+            value={v.fundingStage}
+            error={e.fundingStage}
+            {...field}
+          />
+          <SelectField
+            name="fundingBand"
+            label="How much are you seeking?"
+            hint="Investment or partnership."
+            required
+            options={fundingBands}
+            placeholder="Select"
+            value={v.fundingBand}
+            error={e.fundingBand}
+            {...field}
+          />
           <TextField
             name="fundingSought"
             label="Investment you are seeking"
+            hint="The amount and the kind of deal, for example ₦50 million for equity."
             required
             value={v.fundingSought}
             error={e.fundingSought}
@@ -541,7 +683,8 @@ function OpenForm() {
           error={e.videoUrl}
           {...field}
         />
-        <DeckUpload
+        <PdfUpload
+          spec={DECK}
           value={v.deck}
           error={e.deck}
           onChange={form.setField}
@@ -558,6 +701,10 @@ function OpenForm() {
               </Commitment>
             );
           })}
+          <Commitment name="deckSlides" checked={v.deckSlides === "yes"} error={e.deckSlides} {...field}>
+            <strong className="font-semibold text-navy-950">10 slides or fewer.</strong> Investors read short
+            decks.
+          </Commitment>
         </fieldset>
         <div className="space-y-4 rounded-2xl bg-ivory p-5">
           <Commitment
@@ -576,8 +723,8 @@ function OpenForm() {
             {...field}
           >
             If we are selected for the Top 50, we will pay the {pitchFees.exhibitionDisplay} Exhibition Fee by{" "}
-            {pitchDates.top50} and exhibit. We understand that not paying or not preparing means automatic
-            disqualification.
+            {pitchDates.exhibitionFee} and exhibit. We understand there is no extension and no late payment:
+            an unpaid slot goes to a waitlisted startup.
           </Commitment>
           <Commitment name="accurate" checked={v.accurate === "yes"} error={e.accurate} {...field}>
             The information in this application is accurate.

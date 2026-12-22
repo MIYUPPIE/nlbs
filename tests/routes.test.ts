@@ -21,6 +21,7 @@ describe("routes", () => {
       "/talent",
       "/technology",
       "/startup-pitch",
+      "/eligibility",
       "/blog",
       "/exhibition",
       "/partners",

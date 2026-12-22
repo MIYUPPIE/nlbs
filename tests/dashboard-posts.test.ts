@@ -8,8 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 import { blogPosts } from "@/data/blog";
 import { builtInFeed, dashboardPostHref, mergeFeed } from "@/lib/blog-feed";
 import {
+  attachmentLabel,
   fetchDashboardPost,
   fetchDashboardPosts,
+  isSafeMediaUrl,
   isSafePostHref,
   parseDashboardPost,
   type DashboardPost,
@@ -19,6 +21,8 @@ const ROOT = join(__dirname, "..");
 const FIXTURES = join(ROOT, "../central-backend/contracts/fixtures");
 const CONFIG = { apiUrl: "https://api.example", siteKey: "pk_test" };
 const NOW = new Date("2026-12-19T09:00:00Z");
+/** The fixtures' media links are on the production API host. */
+const FIXTURE_API = { apiUrl: "https://api.nlbs.com.ng", siteKey: "pk_test" };
 
 const json = (body: unknown, status = 200) =>
   Promise.resolve(
@@ -141,6 +145,10 @@ describe("fetchDashboardPosts", () => {
     const posts = await fetchDashboardPosts(CONFIG, () => json(list), NOW);
     expect(posts?.map((p) => p.slug)).toEqual(list.posts.map((p: { slug: string }) => p.slug));
     expect(posts?.map((p) => p.dateDisplay)).toEqual(["19 December 2026", "18 December 2026"]);
+    // Media links are on the production API host: a client set up for another host drops them all.
+    expect(posts?.some((p) => p.cover)).toBe(false);
+    const prod = await fetchDashboardPosts(FIXTURE_API, () => json(list), NOW);
+    expect(prod?.map((p) => p.cover ?? null)).toEqual(list.posts.map((p: { cover: unknown }) => p.cover));
   });
 });
 
@@ -152,6 +160,17 @@ describe("fetchDashboardPost", () => {
     expect(p).not.toBe("missing");
     expect((p as DashboardPost).body).toEqual(one.post.body);
     expect((p as DashboardPost).cta).toEqual(one.post.cta);
+    const prod = (await fetchDashboardPost(
+      one.post.slug,
+      FIXTURE_API,
+      () => json(one),
+      NOW,
+    )) as DashboardPost;
+    expect([prod.cover, prod.images, prod.attachments]).toEqual([
+      one.post.cover,
+      one.post.images,
+      one.post.attachments,
+    ]);
     expect(fetchImpl).toHaveBeenCalledWith(`https://api.example/api/v1/posts/${one.post.slug}`, {
       headers: { Accept: "application/json", "X-Site-Key": "pk_test" },
     });
@@ -187,10 +206,124 @@ describe("fetchDashboardPost", () => {
   });
 });
 
+describe("post media", () => {
+  const API = "https://api.example";
+  const pic = (n: number) => ({
+    url: `${API}/blog-media/posts/01JF${String(n).padStart(22, "0")}.png`,
+    alt: `Picture ${n}`,
+    width: 1080,
+    height: 1350,
+  });
+  const pdf = {
+    url: `${API}/blog-media/posts/01JFDOC000000000000000000C.pdf`,
+    name: "Programme",
+    type: "application/pdf",
+    bytes: 245760,
+  };
+  const parse = (extra: Record<string, unknown>, apiUrl: string | undefined = API) =>
+    parseDashboardPost({ ...good, ...extra }, NOW, apiUrl);
+
+  it("keeps a cover, pictures and files on the API's own host", () => {
+    const p = parse({
+      cover: pic(1),
+      images: [pic(2), { ...pic(3), width: null, height: null }],
+      attachments: [pdf],
+    });
+    expect(p?.cover).toEqual(pic(1));
+    expect(p?.images).toEqual([pic(2), { url: pic(3).url, alt: "Picture 3" }]);
+    expect(p?.attachments).toEqual([pdf]);
+  });
+
+  it("a post without media has no media fields at all (looks as before)", () => {
+    expect(parse({ cover: null, images: [], attachments: [] })).toEqual(parseDashboardPost(good, NOW, API));
+    expect(Object.keys(parse({ cover: null, images: [], attachments: [] })!)).not.toContain("cover");
+  });
+
+  it.each([
+    ["http on a https API", { ...pic(1), url: pic(1).url.replace("https:", "http:") }],
+    ["another host", { ...pic(1), url: "https://evil.example/blog-media/posts/x.png" }],
+    ["a look-alike host", { ...pic(1), url: "https://api.example.evil.example/blog-media/posts/x.png" }],
+    ["credentials in the URL", { ...pic(1), url: "https://user:pw@api.example/blog-media/posts/x.png" }],
+    ["another path", { ...pic(1), url: `${API}/api/v1/posts` }],
+    ["a relative URL", { ...pic(1), url: "/blog-media/posts/x.png" }],
+    ["javascript:", { ...pic(1), url: "javascript:alert(1)" }],
+    ["data:", { ...pic(1), url: "data:image/png;base64,AAAA" }],
+    ["no alt text", { ...pic(1), alt: " " }],
+    ["alt over 250", { ...pic(1), alt: "a".repeat(251) }],
+    ["a non-object", "https://api.example/blog-media/posts/x.png"],
+  ])("drops a picture with %s, keeps the post", (_, bad) => {
+    const p = parse({ cover: bad, images: [bad, pic(2)] });
+    expect(p).not.toBeNull();
+    expect(p?.cover).toBeUndefined();
+    expect(p?.images).toEqual([pic(2)]);
+  });
+
+  it("drops bad files and bad sizes, and caps the lists", () => {
+    const p = parse({
+      attachments: [
+        { ...pdf, url: "https://evil.example/blog-media/x.pdf" },
+        { ...pdf, name: "" },
+        { ...pdf, bytes: -1 },
+        { ...pdf, bytes: "12" },
+        { ...pdf, type: "<script>" },
+        pdf,
+      ],
+      images: [
+        { ...pic(1), width: -5, height: 10 },
+        { ...pic(2), width: 1.5, height: 2 },
+      ],
+    });
+    expect(p?.attachments).toEqual([pdf]);
+    expect(p?.images).toEqual([
+      { url: pic(1).url, alt: "Picture 1" },
+      { url: pic(2).url, alt: "Picture 2" },
+    ]);
+    const many = parse({
+      images: Array.from({ length: 12 }, (_, i) => pic(i + 1)),
+      attachments: Array.from({ length: 9 }, () => pdf),
+      cover: pic(99),
+    });
+    expect([many?.images?.length, many?.attachments?.length]).toEqual([8, 5]);
+    expect(parse({ images: "nope", attachments: { a: 1 } })?.images).toBeUndefined();
+  });
+
+  it("without a known API, all media is dropped", () => {
+    const raw = { ...good, cover: pic(1), images: [pic(2)], attachments: [pdf] };
+    // No third argument: the build's NEXT_PUBLIC_CENTRAL_API_URL, unset in unit tests.
+    for (const p of [parseDashboardPost(raw, NOW, ""), parseDashboardPost(raw, NOW)])
+      expect([p?.cover, p?.images, p?.attachments]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("allows plain http only for a localhost API (e2e)", () => {
+    const local = "http://localhost:3299";
+    expect(isSafeMediaUrl(`${local}/blog-media/posts/a.png`, local)).toBe(true);
+    expect(isSafeMediaUrl(`http://localhost:4000/blog-media/posts/a.png`, local)).toBe(false);
+    expect(isSafeMediaUrl(`http://api.example/blog-media/posts/a.png`, "http://api.example")).toBe(false);
+  });
+
+  it("labels downloads with type and size", () => {
+    expect(attachmentLabel(pdf)).toBe("PDF, 240 KB");
+    expect(attachmentLabel({ type: "application/pdf", bytes: 1_572_864 })).toBe("PDF, 1.5 MB");
+    expect(attachmentLabel({ type: "application/pdf", bytes: 10_485_760 })).toBe("PDF, 10 MB");
+    expect(attachmentLabel({ type: "application/zip", bytes: 10 })).toBe("File, 1 KB");
+  });
+
+  it("the list card gets the cover", () => {
+    const p = parse({ cover: pic(1), body: ["x"] })!;
+    const [item] = mergeFeed([], [p]);
+    expect(item.cover).toEqual(pic(1));
+    expect(mergeFeed([], [parse({ body: ["x"] })!])[0]).not.toHaveProperty("cover");
+  });
+});
+
 describe("mergeFeed", () => {
   const builtIn = builtInFeed(blogPosts);
   const dash = (slug: string, publishedAt: string): DashboardPost =>
-    parseDashboardPost({ ...good, slug, publishedAt, body: ["x"] }, NOW)!;
+    // Parsed an hour after it went live, so the post counts as published whatever its date.
+    parseDashboardPost(
+      { ...good, slug, publishedAt, body: ["x"] },
+      new Date(Date.parse(publishedAt) + 3_600_000),
+    )!;
 
   it("without dashboard posts is exactly the built-in list", () => {
     expect(mergeFeed(builtIn, null)).toEqual(builtIn);
@@ -199,9 +332,13 @@ describe("mergeFeed", () => {
   });
 
   it("merges newest first, built-in wins a shared slug, dashboard posts open at /blog/read/", () => {
+    // Relative to the newest built-in post, so adding a built-in post never breaks this test.
+    const nextDay = new Date(Date.parse(`${blogPosts[0].date}T12:00:00Z`) + 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     const merged = mergeFeed(builtIn, [
-      dash("fresh-news", "2026-12-18T15:30:00+01:00"),
-      dash(blogPosts[0].slug, "2026-12-18T16:00:00+01:00"),
+      dash("fresh-news", `${nextDay}T15:30:00+01:00`),
+      dash(blogPosts[0].slug, `${nextDay}T16:00:00+01:00`),
       dash("old-news", "2026-11-01T10:00:00+01:00"),
     ]);
     expect(merged.map((p) => p.slug)).toEqual(["fresh-news", ...blogPosts.map((p) => p.slug), "old-news"]);
@@ -212,7 +349,7 @@ describe("mergeFeed", () => {
   });
 
   it("built-in posts from the same day keep their order", () => {
-    const sameDay = mergeFeed(builtIn, [dash("later-that-day", "2026-12-09T18:00:00+01:00")]);
+    const sameDay = mergeFeed(builtIn, [dash("later-that-day", `${blogPosts[0].date}T18:00:00+01:00`)]);
     expect(sameDay.map((p) => p.slug)).toEqual(["later-that-day", ...blogPosts.map((p) => p.slug)]);
   });
 });
@@ -221,6 +358,7 @@ describe("source rules", () => {
   const files = [
     "src/components/blog/BlogFeed.tsx",
     "src/components/blog/DashboardPostView.tsx",
+    "src/components/blog/PostMedia.tsx",
     "src/app/blog/read/page.tsx",
     "src/lib/blog-feed.ts",
   ].map((f) => readFileSync(join(ROOT, f), "utf8"));

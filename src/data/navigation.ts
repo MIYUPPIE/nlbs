@@ -23,6 +23,7 @@ export const mobileNav: NavLink[] = [
   { label: "Innovation Exhibition", href: "/exhibition" },
   { label: "Talent Fund Application", href: "/talentnigeria20" },
   { label: "Talent Fund Shortlist", href: shortlistPath },
+  { label: "Eligibility Criteria", href: "/eligibility" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -44,6 +45,7 @@ export const footerSecondaryNav: NavLink[] = [
   { label: "Talent Fund Application", href: "/talentnigeria20" },
   { label: "Talent Fund Shortlist", href: shortlistPath },
   { label: "Startup Pitch Arena", href: "/startup-pitch" },
+  { label: "Eligibility Criteria", href: "/eligibility" },
   { label: "Innovation Exhibition", href: "/exhibition" },
 ];
 
@@ -51,7 +53,7 @@ export const footerSecondaryNav: NavLink[] = [
 export const legalNav: NavLink[] = [
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Cookie Policy", href: "/cookies" },
-  { label: "Terms of Sale", href: "/terms" },
+  { label: "Terms & Conditions", href: "/terms" },
   { label: "Privacy Request", href: "/privacy/request" },
   { label: "Photo Credits", href: "/credits" },
 ];
@@ -66,6 +68,7 @@ export const allRoutes = [
   "/talent",
   "/technology",
   "/startup-pitch",
+  "/eligibility",
   "/blog",
   "/exhibition",
   "/partners",

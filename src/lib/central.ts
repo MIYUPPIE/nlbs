@@ -228,7 +228,86 @@ export type DashboardPost = {
   dateDisplay: string;
   body: string[];
   cta?: { label: string; href: string };
+  /** The flyer, shown whole on the list card and at the top of the post. */
+  cover?: PostPicture;
+  /** More pictures, shown after the text (0 to 8). */
+  images?: PostPicture[];
+  /** Files staff attached, such as a PDF programme (0 to 5). */
+  attachments?: PostAttachment[];
 };
+
+/** A picture on the API's own host. Width and height are set when the backend could read them. */
+export type PostPicture = { url: string; alt: string; width?: number; height?: number };
+
+export type PostAttachment = { url: string; name: string; type: string; bytes: number };
+
+export const MAX_POST_IMAGES = 8;
+export const MAX_POST_ATTACHMENTS = 5;
+
+/**
+ * True for a media link the site may load: an absolute URL on the API's own
+ * origin, under /blog-media/, with https (plain http only for a localhost API,
+ * as in e2e). Anything else (another host, javascript:, data:, credentials in
+ * the URL) is dropped.
+ */
+export function isSafeMediaUrl(url: unknown, apiUrl: string | undefined): url is string {
+  if (typeof url !== "string" || url.length > 500 || !apiUrl) return false;
+  try {
+    const u = new URL(url);
+    const api = new URL(apiUrl);
+    const local = api.hostname === "localhost" || api.hostname === "127.0.0.1";
+    return (
+      (u.protocol === "https:" || (local && u.protocol === "http:")) &&
+      u.origin === api.origin &&
+      u.username === "" &&
+      u.password === "" &&
+      u.pathname.startsWith("/blog-media/")
+    );
+  } catch {
+    return false;
+  }
+}
+
+const pixels = (v: unknown): number | undefined =>
+  typeof v === "number" && Number.isInteger(v) && v > 0 && v <= 20000 ? v : undefined;
+
+function parsePicture(raw: unknown, apiUrl: string | undefined): PostPicture | undefined {
+  const m = raw as Record<string, unknown> | null;
+  if (!m || typeof m !== "object" || !isSafeMediaUrl(m.url, apiUrl) || !text(m.alt, 250)) return undefined;
+  const width = pixels(m.width);
+  const height = pixels(m.height);
+  return {
+    url: m.url,
+    alt: m.alt.trim(),
+    ...(width && height ? { width, height } : {}),
+  };
+}
+
+function parseAttachment(raw: unknown, apiUrl: string | undefined): PostAttachment | undefined {
+  const m = raw as Record<string, unknown> | null;
+  if (!m || typeof m !== "object" || !isSafeMediaUrl(m.url, apiUrl) || !text(m.name, 120)) return undefined;
+  if (typeof m.type !== "string" || !/^[a-z]+\/[a-z0-9.+-]+$/.test(m.type)) return undefined;
+  if (typeof m.bytes !== "number" || !Number.isInteger(m.bytes) || m.bytes < 0) return undefined;
+  return { url: m.url, name: m.name.trim(), type: m.type, bytes: m.bytes };
+}
+
+const mediaList = <T>(raw: unknown, parse: (r: unknown) => T | undefined, max: number): T[] =>
+  Array.isArray(raw)
+    ? raw
+        .map(parse)
+        .filter((x): x is T => x !== undefined)
+        .slice(0, max)
+    : [];
+
+/** "PDF, 240 KB": what an attached file is, for people. */
+export function attachmentLabel(a: Pick<PostAttachment, "type" | "bytes">): string {
+  const kind = a.type === "application/pdf" ? "PDF" : "File";
+  const size =
+    a.bytes >= 1024 * 1024
+      ? `${(a.bytes / 1024 / 1024).toFixed(1).replace(/\.0$/, "")} MB`
+      : `${Math.max(1, Math.round(a.bytes / 1024))} KB`;
+  return `${kind}, ${size}`;
+}
 
 export const POST_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -247,9 +326,15 @@ const text = (v: unknown, max: number): v is string =>
 /**
  * One post from the API, checked field by field. Null when anything is
  * missing or the wrong type, or when it is not live yet at `now`. A bad
- * button link drops only the button.
+ * button link drops only the button; a bad picture or file (wrong host, not
+ * https, no alt text) drops only that item. `apiUrl` is the backend the post
+ * came from: media must be on its origin (without it, all media is dropped).
  */
-export function parseDashboardPost(raw: unknown, now: Date = new Date()): DashboardPost | null {
+export function parseDashboardPost(
+  raw: unknown,
+  now: Date = new Date(),
+  apiUrl: string | undefined = centralConfig()?.apiUrl,
+): DashboardPost | null {
   const p = raw as Record<string, unknown> | null;
   if (!p || typeof p !== "object") return null;
   if (typeof p.slug !== "string" || !POST_SLUG.test(p.slug) || p.slug.length > 120) return null;
@@ -265,6 +350,9 @@ export function parseDashboardPost(raw: unknown, now: Date = new Date()): Dashbo
   }
   const c = p.cta as { label?: unknown; href?: unknown } | null | undefined;
   const cta = c && text(c.label, 60) && isSafePostHref(c.href) ? { label: c.label, href: c.href } : undefined;
+  const cover = parsePicture(p.cover, apiUrl);
+  const images = mediaList(p.images, (r) => parsePicture(r, apiUrl), MAX_POST_IMAGES);
+  const attachments = mediaList(p.attachments, (r) => parseAttachment(r, apiUrl), MAX_POST_ATTACHMENTS);
 
   return {
     slug: p.slug,
@@ -281,6 +369,9 @@ export function parseDashboardPost(raw: unknown, now: Date = new Date()): Dashbo
     }).format(at),
     body,
     ...(cta ? { cta } : {}),
+    ...(cover ? { cover } : {}),
+    ...(images.length > 0 ? { images } : {}),
+    ...(attachments.length > 0 ? { attachments } : {}),
   };
 }
 
@@ -303,7 +394,7 @@ export async function fetchDashboardPosts(
     if (data.ok !== true || !Array.isArray(data.posts)) return null;
     const out: DashboardPost[] = [];
     for (const raw of data.posts) {
-      const p = parseDashboardPost(raw, now);
+      const p = parseDashboardPost(raw, now, config.apiUrl);
       if (p && !out.some((o) => o.slug === p.slug)) out.push(p);
     }
     return out.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
@@ -333,7 +424,7 @@ export async function fetchDashboardPost(
     if (!res.ok) return null;
     const data = (await res.json()) as { ok?: unknown; post?: unknown };
     if (data.ok !== true) return "missing";
-    const p = parseDashboardPost(data.post, now);
+    const p = parseDashboardPost(data.post, now, config.apiUrl);
     return p && p.slug === slug && p.body.length > 0 ? p : "missing";
   } catch {
     return null;

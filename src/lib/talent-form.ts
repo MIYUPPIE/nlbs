@@ -94,6 +94,9 @@ export const INTAKE_REFERRAL_OPTIONS = [
   { value: "Open Application", label: "Open applicant (no referral)" },
 ] as const satisfies readonly { value: (typeof INTAKE.referrals)[number]; label: string }[];
 
+export const COMMIT_TRAINING_REQUIRED =
+  "The Talent Fund is for applicants who will complete its training and mentoring. Tick the box to commit.";
+
 export const INTAKE_REFERRAL_ERROR =
   "This intake is open to applicants referred by FUNAAB, NITDA or BOI, and to open applicants. NYSC and other referrals are not part of it.";
 export const INTAKE_UNIVERSITY_ERROR =
@@ -254,6 +257,8 @@ export const talentApplicationSchema = z
       .refine((v) => countWords(v) <= PITCH_MAX_WORDS, `Keep it to ${PITCH_MAX_WORDS} words or fewer.`)
       .refine((v) => countWords(v) >= 5, "Give us at least a few words."),
     consent: z.literal(true, { error: "Please agree to how your data is used." }),
+    /** Official eligibility criteria (21 Dec 2026): no direct cash grant without a training and mentoring commitment. */
+    commitTraining: z.literal(true, { error: COMMIT_TRAINING_REQUIRED }),
     acceptTerms: z.literal(true, { error: TERMS_REQUIRED }),
     website: z.string().max(0).optional().or(z.literal("")),
   })
