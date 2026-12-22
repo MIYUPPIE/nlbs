@@ -57,13 +57,19 @@ describe("AI-generated illustrations", () => {
     expect(() => illustration("nope" as never)).toThrow(/missing/);
   });
 
-  it("every homepage section shows an image, except Speakers, Partners, delegate registration and the Talent Fund shortlist", () => {
+  it("every homepage section shows an image, except Speakers, Partners, delegate registration, the Talent Fund 2027 intake and the shortlist", () => {
     const page = readFileSync(join(ROOT, "src/app/page.tsx"), "utf8");
     const sections = [...page.matchAll(/<([A-Z][A-Za-z]+Section)\b/g)].map((m) => m[1]);
     // Speakers and Partners show real portraits and logos (or placeholders); an illustration there would read as invented people or brands.
     // The shortlist is a search tool over real applicants' names; an illustration beside it would read as them.
-    // Registration and the shortlist are action bands straight under the photo hero.
-    const exempt = new Set(["SpeakersSection", "PartnersSection", "RegistrationSection", "ShortlistSection"]);
+    // Registration, the Talent Fund 2027 intake and the shortlist are action bands straight under the photo hero.
+    const exempt = new Set([
+      "SpeakersSection",
+      "PartnersSection",
+      "RegistrationSection",
+      "TalentIntakeSection",
+      "ShortlistSection",
+    ]);
     expect(sections.length).toBeGreaterThanOrEqual(17);
     for (const name of sections.filter((n) => !exempt.has(n))) {
       const src = readFileSync(join(ROOT, "src/components/sections", `${name}.tsx`), "utf8");

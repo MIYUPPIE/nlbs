@@ -1,4 +1,5 @@
 import { event } from "@/data/event";
+import { OpenCalls } from "@/components/sections/OpenCalls";
 import { PageHero } from "@/components/layout/PageHero";
 import { AboutSection } from "@/components/sections/AboutSection";
 import { ObjectivesSection } from "@/components/sections/ObjectivesSection";
@@ -66,6 +67,7 @@ export default function AboutPage() {
       <AudienceSection detailed />
       <LeadershipSection />
       <EditionSection />
+      <OpenCalls />
       <CTASection />
     </>
   );

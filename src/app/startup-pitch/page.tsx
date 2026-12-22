@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OpenCalls } from "@/components/sections/OpenCalls";
 import { CircleCheck, CircleX, Mail, MessageCircle, Phone } from "lucide-react";
 import { event } from "@/data/event";
 import {
@@ -412,6 +413,7 @@ export default function StartupPitchPage() {
           </div>
         </Container>
       </section>
+      <OpenCalls />
       <CTASection />
       <FollowStrip />
     </>

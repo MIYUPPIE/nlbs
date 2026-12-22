@@ -1,4 +1,5 @@
 import { programme, programmeHeading } from "@/data/programme";
+import { OpenCalls } from "@/components/sections/OpenCalls";
 import { PageHero } from "@/components/layout/PageHero";
 import { CTASection } from "@/components/sections/CTASection";
 import { DealMakingSection } from "@/components/sections/DealMakingSection";
@@ -39,6 +40,7 @@ export default function ProgrammePage() {
         </Container>
       </Section>
       <DealMakingSection />
+      <OpenCalls />
       <CTASection title="Be in the room." />
     </>
   );

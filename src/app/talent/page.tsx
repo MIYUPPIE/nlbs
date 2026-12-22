@@ -1,4 +1,5 @@
 import { talent } from "@/data/content";
+import { OpenCalls } from "@/components/sections/OpenCalls";
 import { PageHero } from "@/components/layout/PageHero";
 import { CTASection } from "@/components/sections/CTASection";
 import { TalentApplicationSection } from "@/components/sections/TalentApplicationSection";
@@ -75,6 +76,7 @@ export default function TalentPage() {
           </ul>
         </Container>
       </Section>
+      <OpenCalls talent={false} />
       <CTASection />
       <FollowStrip />
     </>

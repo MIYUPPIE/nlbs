@@ -1,4 +1,6 @@
 import { CircleCheck, CircleX, Mail, MessageCircle, Phone } from "lucide-react";
+import { OpenCalls } from "@/components/sections/OpenCalls";
+import { TalentCountdown } from "@/components/talent/TalentCountdown";
 import {
   applicantNote,
   eligibilityContacts as c,
@@ -167,6 +169,7 @@ export default function EligibilityPage() {
             <div>
               <h3 className={h3}>Application window</h3>
               <p className="mt-4 text-ink">{talentCriteria.window}</p>
+              <TalentCountdown tone="light" className="mt-5" />
               <h3 className={`${h3} mt-10`}>Process</h3>
               <Timeline rows={talentCriteria.process} label="Talent Fund process" />
               <h3 className={`${h3} mt-10`}>Fee</h3>
@@ -233,6 +236,7 @@ export default function EligibilityPage() {
         </Container>
       </Section>
 
+      <OpenCalls talent={false} />
       <FollowStrip />
     </>
   );

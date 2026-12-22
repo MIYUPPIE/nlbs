@@ -1,4 +1,5 @@
 import { blogPosts } from "@/data/blog";
+import { OpenCalls } from "@/components/sections/OpenCalls";
 import { BlogFeed } from "@/components/blog/BlogFeed";
 import { FollowNlbs } from "@/components/blog/FollowNlbs";
 import { PageHero } from "@/components/layout/PageHero";
@@ -31,6 +32,7 @@ export default function BlogPage() {
           </div>
         </Container>
       </section>
+      <OpenCalls />
     </>
   );
 }

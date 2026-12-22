@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { talentApplication } from "@/data/talent-application";
 import {
   applicationWindow,
+  windowCountdown,
+  WINDOW_CLOSES_MS,
+  WINDOW_OPENS_MS,
   band,
   base64Bytes,
   countWords,
@@ -456,5 +459,52 @@ describe("prepare.talent (what the browser sends to the backend)", () => {
     expect(p.fields.businessName).toBe("");
     expect((p.fields.screening as { autoPoints: number }).autoPoints).toBe(45);
     expect(p.fields.website).toBe(""); // honeypot travels; the backend checks it
+  });
+});
+
+describe("windowCountdown (Talent Fund 2027 countdown)", () => {
+  const at = (iso: string) => Date.parse(iso);
+
+  it("the window instants are 00:00 WAT on 1 January and 1 February 2027", () => {
+    expect(new Date(WINDOW_OPENS_MS).toISOString()).toBe("2026-12-31T23:00:00.000Z");
+    expect(new Date(WINDOW_CLOSES_MS).toISOString()).toBe("2027-01-31T23:00:00.000Z");
+  });
+
+  it("counts to the opening while upcoming", () => {
+    const c = windowCountdown(at("2026-12-22T10:00:00+01:00"));
+    expect(c.status).toBe("upcoming");
+    expect(c.targetMs).toBe(WINDOW_OPENS_MS);
+    expect(c.countdown).toMatchObject({ status: "upcoming", days: 9, hours: 14, minutes: 0, seconds: 0 });
+  });
+
+  it("switches to the deadline at the opening instant", () => {
+    expect(windowCountdown(WINDOW_OPENS_MS - 1000).countdown).toMatchObject({
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 1,
+    });
+    const c = windowCountdown(WINDOW_OPENS_MS);
+    expect(c.status).toBe("open");
+    expect(c.targetMs).toBe(WINDOW_CLOSES_MS);
+    expect(c.countdown).toMatchObject({ days: 31, hours: 0, minutes: 0, seconds: 0 });
+  });
+
+  it("one second before the deadline, then nothing", () => {
+    expect(windowCountdown(WINDOW_CLOSES_MS - 1000).countdown).toMatchObject({
+      status: "upcoming",
+      days: 0,
+      seconds: 1,
+    });
+    expect(windowCountdown(WINDOW_CLOSES_MS)).toEqual({ status: "closed", targetMs: null, countdown: null });
+  });
+
+  it("honours the override and never invents a date", () => {
+    expect(windowCountdown(at("2026-12-22T10:00:00+01:00"), "open").targetMs).toBe(WINDOW_CLOSES_MS);
+    expect(windowCountdown(at("2027-01-15T12:00:00+01:00"), "closed").status).toBe("closed");
+    // Forced open after the deadline: counts to the published deadline, reading zero.
+    const late = windowCountdown(at("2027-03-01T12:00:00+01:00"), "open");
+    expect(late.targetMs).toBe(WINDOW_CLOSES_MS);
+    expect(late.countdown).toMatchObject({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   });
 });

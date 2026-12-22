@@ -171,9 +171,44 @@ describe("days left to register (Lagos days, counting today)", () => {
 });
 
 describe("homepage", () => {
-  it("puts registration straight after the hero, then the shortlist", () => {
+  it("puts registration straight after the hero, then the Talent Fund 2027 intake, then the shortlist", () => {
     const page = read("src/app/page.tsx");
-    expect(page).toMatch(/<Hero \/>\s*<RegistrationSection \/>\s*<ShortlistSection \/>/);
+    expect(page).toMatch(
+      /<Hero \/>\s*<RegistrationSection \/>\s*<TalentIntakeSection \/>\s*<ShortlistSection \/>/,
+    );
+  });
+
+  it("the talent intake section and the open-calls cards drop out once their windows close", () => {
+    expect(read("src/components/sections/TalentIntakeSection.tsx")).toContain(
+      "if (!talentIntakeListed) return null;",
+    );
+    const calls = read("src/components/sections/OpenCalls.tsx");
+    expect(calls).toContain("if (!registrationOpen && !showTalent) return null;");
+    expect(calls).toContain("{registrationOpen && (");
+    expect(read("src/components/talent/TalentCountdown.tsx")).toContain(
+      'if (value?.status === "closed") return null;',
+    );
+  });
+
+  it("delegate registration and the talent intake are offered on the inner pages", () => {
+    for (const route of [
+      "about",
+      "blog",
+      "faq",
+      "programme",
+      "speakers",
+      "exhibition",
+      "investment",
+      "startup-pitch",
+    ]) {
+      expect(read(`src/app/${route}/page.tsx`), route).toContain("<OpenCalls />");
+    }
+    // These already carry the talent countdown, so only the registration card is added.
+    for (const route of ["talent", "eligibility"]) {
+      expect(read(`src/app/${route}/page.tsx`), route).toContain("<OpenCalls talent={false} />");
+    }
+    expect(read("src/components/talent/TalentIntakeNotice.tsx")).toContain("<TalentCountdown");
+    expect(read("src/app/eligibility/page.tsx")).toContain("<TalentCountdown");
   });
 
   it("the registration section only renders while registration is open", () => {

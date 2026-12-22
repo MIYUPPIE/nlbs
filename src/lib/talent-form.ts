@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { startOfDayInZone, zonedTimeToUtc } from "@/lib/countdown";
+import { getCountdown, startOfDayInZone, zonedTimeToUtc, type Countdown } from "@/lib/countdown";
 import { universities, universityBySlug, UNIVERSITY_OTHER } from "@/data/universities";
 import { TERMS_REQUIRED } from "@/lib/terms";
 
@@ -438,6 +438,11 @@ export const WINDOW = {
   timeZone: "Africa/Lagos",
 } as const;
 
+/** 00:00 on 1 January 2027, Lagos. */
+export const WINDOW_OPENS_MS = zonedTimeToUtc(WINDOW.opensIso, "00:00", WINDOW.timeZone);
+/** 00:00 on 1 February 2027, Lagos: the instant after 11:59:59 PM on 31 January. */
+export const WINDOW_CLOSES_MS = startOfDayInZone(WINDOW.closesIso, WINDOW.timeZone) + 86_400_000;
+
 export type WindowStatus = "upcoming" | "open" | "closed";
 
 /**
@@ -447,11 +452,26 @@ export type WindowStatus = "upcoming" | "open" | "closed";
  */
 export function applicationWindow(nowMs: number, override?: string): WindowStatus {
   if (override === "open" || override === "closed") return override;
-  const opens = zonedTimeToUtc(WINDOW.opensIso, "00:00", WINDOW.timeZone);
-  const closes = startOfDayInZone(WINDOW.closesIso, WINDOW.timeZone) + 86_400_000;
-  if (nowMs < opens) return "upcoming";
-  if (nowMs >= closes) return "closed";
+  if (nowMs < WINDOW_OPENS_MS) return "upcoming";
+  if (nowMs >= WINDOW_CLOSES_MS) return "closed";
   return "open";
+}
+
+export type WindowCountdown =
+  | { status: "upcoming" | "open"; targetMs: number; countdown: Countdown }
+  | { status: "closed"; targetMs: null; countdown: null };
+
+/**
+ * What the Talent Fund countdown shows: time to opening (1 January) while
+ * upcoming, time to the deadline (end of 31 January) while open, nothing once
+ * closed. An "open" override with the window already past still counts to
+ * the published deadline, which then reads all zeros; it never invents a date.
+ */
+export function windowCountdown(nowMs: number, override?: string): WindowCountdown {
+  const status = applicationWindow(nowMs, override);
+  if (status === "closed") return { status, targetMs: null, countdown: null };
+  const targetMs = status === "upcoming" ? WINDOW_OPENS_MS : WINDOW_CLOSES_MS;
+  return { status, targetMs, countdown: getCountdown(nowMs, targetMs) };
 }
 
 /** University choices for the form: the invited list, then "Other". */
@@ -465,3 +485,16 @@ export const universityFromQuery = (raw: string): string | null => {
   const slug = raw.trim().toLowerCase();
   return universityBySlug(slug) && (INTAKE.universities as readonly string[]).includes(slug) ? slug : null;
 };
+
+/**
+ * Whether the 2027 intake is still worth announcing (upcoming or open) at
+ * build time. The site is a static export: once a build is made after the
+ * end of 31 January 2027 the home section and open-calls card drop the
+ * talent intake. A page built earlier still hides its countdown on the
+ * visitor's clock (TalentCountdown renders nothing once closed).
+ */
+export const talentIntakeListed =
+  applicationWindow(
+    Number(process.env.NEXT_PUBLIC_BUILD_TIME ?? Date.now()),
+    process.env.NEXT_PUBLIC_TALENT_APPLICATIONS_OVERRIDE,
+  ) !== "closed";

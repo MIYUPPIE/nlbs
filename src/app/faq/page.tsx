@@ -1,4 +1,5 @@
 import { faqCategories, faqItems } from "@/data/faq";
+import { OpenCalls } from "@/components/sections/OpenCalls";
 import { PageHero } from "@/components/layout/PageHero";
 import { FaqExplorer } from "@/components/faq/FaqExplorer";
 import { CTASection } from "@/components/sections/CTASection";
@@ -40,6 +41,7 @@ export default function FaqPage() {
           <FaqExplorer categories={faqCategories} />
         </Container>
       </section>
+      <OpenCalls />
       <CTASection />
     </>
   );

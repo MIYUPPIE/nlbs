@@ -4,8 +4,9 @@ import { ROUTES, trackErrors } from "./helpers";
 
 /**
  * @closed: runs against `npm run build:e2e:closed`, a build with registration
- * forced closed (what ships from 7 Dec 2026, when registration closes; the
- * Talent Fund closed 10 Nov). `npm run test:e2e` runs these after the main suite.
+ * forced closed (what ships from 11 March 2027, when registration closes). The
+ * Talent Fund window is not forced in this build, so it follows the visitor's
+ * clock. `npm run test:e2e` runs these after the main suite.
  */
 
 const WHATSAPP = "https://chat.whatsapp.com/Lf7XCgLgJbD3wS886uthYO?s=cl&p=a&mlu=4&ilr=4&iam=2";
@@ -89,10 +90,11 @@ test.describe("homepage shortlist @closed", () => {
     await page.goto("/");
     const order = await page.evaluate(() =>
       [...document.querySelectorAll("main > section")]
-        .slice(0, 2)
+        .slice(0, 3)
         .map((s) => s.id || s.getAttribute("aria-labelledby")),
     );
-    expect(order).toEqual(["hero-title", "shortlist"]);
+    // The Talent Fund 2027 intake stays until a build made after 31 January 2027.
+    expect(order).toEqual(["hero-title", "talent-2027", "shortlist"]);
     // The registration section and the hero's deadline line are gone once closed.
     await expect(page.locator("#register")).toHaveCount(0);
     await expect(page.getByTestId("hero-registration-deadline")).toHaveCount(0);

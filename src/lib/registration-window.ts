@@ -15,8 +15,8 @@ import { shortlistPath } from "@/data/navigation";
  * One switch for the whole site. The central backend refuses the
  * `registration` form from the same instant (central-backend
  * config/central.php `nlbs_registration.closes`), so a stale page cannot be
- * bypassed by posting directly. The Talent Fund application closed on
- * 10 November (src/lib/talent-form.ts) and stays closed.
+ * bypassed by posting directly. The Talent Fund 2027 intake has its own
+ * window, 1 to 31 January 2027 (src/lib/talent-form.ts WINDOW).
  *
  * The site is a static export, so the open/closed state is fixed when it is
  * built (next.config.ts inlines the build time). RegistrationForm also checks

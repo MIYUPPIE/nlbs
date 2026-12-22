@@ -14,6 +14,7 @@ import { PartnersSection } from "@/components/sections/PartnersSection";
 import { PillarsSection } from "@/components/sections/PillarsSection";
 import { ProgrammeSection } from "@/components/sections/ProgrammeSection";
 import { RegistrationSection } from "@/components/sections/RegistrationSection";
+import { TalentIntakeSection } from "@/components/sections/TalentIntakeSection";
 import { ShortlistSection } from "@/components/sections/ShortlistSection";
 import { SpeakersSection } from "@/components/sections/SpeakersSection";
 import { StartupPitchSection } from "@/components/sections/StartupPitchSection";
@@ -30,6 +31,7 @@ export default function HomePage() {
       <JsonLd data={eventJsonLd()} />
       <Hero />
       <RegistrationSection />
+      <TalentIntakeSection />
       <ShortlistSection />
       <FollowStrip />
       <StatisticsSection />

@@ -93,14 +93,17 @@ test.describe("countdown", () => {
     // 9 Dec 2026 12:00 WAT → 15 Mar 2027 09:00 WAT is 95 days, 21 hours.
     await page.clock.setFixedTime(new Date("2026-12-09T11:00:00Z"));
     await page.goto("/");
-    const timer = page.getByRole("timer");
+    const timer = page.getByRole("timer", { name: /summit/ });
     await expect(timer).toHaveAttribute("aria-label", "95 days, 21 hours, 0 minutes until the summit");
   });
 
   test("is still counting on the old date, 10 Dec 2026", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-12-10T08:00:00Z"));
     await page.goto("/");
-    await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /^95 days, 0 hours/);
+    await expect(page.getByRole("timer", { name: /summit/ })).toHaveAttribute(
+      "aria-label",
+      /^95 days, 0 hours/,
+    );
     await expect(page.getByText("Happening today")).toHaveCount(0);
   });
 

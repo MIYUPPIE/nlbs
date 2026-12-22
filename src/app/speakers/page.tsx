@@ -1,4 +1,5 @@
 import { event } from "@/data/event";
+import { OpenCalls } from "@/components/sections/OpenCalls";
 import { PageHero } from "@/components/layout/PageHero";
 import { CTASection } from "@/components/sections/CTASection";
 import { SpeakerDialogs } from "@/components/speakers/SpeakerDialogs";
@@ -38,6 +39,7 @@ export default function SpeakersPage() {
           </GoldButton>
         </Container>
       </section>
+      <OpenCalls />
       <CTASection />
       <SpeakerDialogs />
     </>

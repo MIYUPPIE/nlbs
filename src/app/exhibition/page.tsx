@@ -1,4 +1,5 @@
 import { PageHero } from "@/components/layout/PageHero";
+import { OpenCalls } from "@/components/sections/OpenCalls";
 import { CTASection } from "@/components/sections/CTASection";
 import { ExhibitionSection } from "@/components/sections/ExhibitionSection";
 import { TechnologySection } from "@/components/sections/TechnologySection";
@@ -41,6 +42,7 @@ export default function ExhibitionPage() {
         </Container>
       </section>
       <TechnologySection />
+      <OpenCalls />
       <CTASection />
     </>
   );

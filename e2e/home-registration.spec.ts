@@ -24,10 +24,11 @@ test.describe("homepage registration", () => {
     await page.goto("/");
     const order = await page.evaluate(() =>
       [...document.querySelectorAll("main > section")]
-        .slice(0, 3)
+        .slice(0, 4)
         .map((s) => s.id || s.getAttribute("aria-labelledby")),
     );
-    expect(order).toEqual(["hero-title", "register", "shortlist"]);
+    // Then the Talent Fund 2027 intake (TalentIntakeSection), before the 2026 shortlist.
+    expect(order).toEqual(["hero-title", "register", "talent-2027", "shortlist"]);
 
     const section = page.locator("#register");
     await expect(section.getByRole("heading", { level: 2, name: "Secure your seat" })).toBeVisible();

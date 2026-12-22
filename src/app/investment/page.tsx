@@ -1,4 +1,5 @@
 import { PageHero } from "@/components/layout/PageHero";
+import { OpenCalls } from "@/components/sections/OpenCalls";
 import { CTASection } from "@/components/sections/CTASection";
 import { DealMakingSection } from "@/components/sections/DealMakingSection";
 import { InvestmentSection } from "@/components/sections/InvestmentSection";
@@ -73,6 +74,7 @@ export default function InvestmentPage() {
       </Section>
       <DealMakingSection />
       <StartupPitchSection />
+      <OpenCalls />
       <CTASection />
     </>
   );
